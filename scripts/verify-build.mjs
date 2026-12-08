@@ -39,7 +39,7 @@ function metaDescription(html, label) {
 function expectedCanonicalFor(label) {
   const generatedPath = label.replaceAll('\\', '/');
   if (generatedPath === 'index.html') return homeCanonical;
-  if (generatedPath === '404.html') return `${productionOrigin}/404/`;
+  if (generatedPath === '404.html') return undefined;
   assert.ok(
     generatedPath.endsWith('/index.html'),
     `Cannot derive a canonical route from generated page ${generatedPath}`,
@@ -67,14 +67,11 @@ function verifyPageMetadata({ label, generatedPath = label, html, isPost = false
       .split(/\s+/)
       .includes('canonical'),
   );
-  assert.equal(canonicals.length, 1, `${label} must have exactly one canonical URL`);
-  const canonicalUrl = attribute(canonicals[0], 'href');
-  assert.equal(
-    canonicalUrl,
-    expectedCanonical,
-    `${label} canonical URL must match its generated route`,
+  assert.deepEqual(
+    canonicals.map((tag) => attribute(tag, 'href')),
+    expectedCanonical ? [expectedCanonical] : [],
+    `${label} canonical metadata has an unexpected value`,
   );
-  requireAbsoluteHttps(canonicalUrl, `${label} canonical URL`);
 
   const description = metaDescription(html, label);
   const robots = metaTags(html, 'name', 'robots');
@@ -86,8 +83,12 @@ function verifyPageMetadata({ label, generatedPath = label, html, isPost = false
   );
 
   requireSingleMeta(html, label, 'og:type', isPost ? 'article' : 'website');
-  const ogUrl = attribute(requireSingleMeta(html, label, 'og:url'), 'content');
-  assert.equal(ogUrl, canonicalUrl, `${label} og:url must match its canonical URL`);
+  assert.deepEqual(
+    metaTags(html, 'property', 'og:url').map((tag) => attribute(tag, 'content')),
+    expectedCanonical ? [expectedCanonical] : [],
+    `${label} og:url must match its canonical metadata`,
+  );
+  requireSingleMeta(html, label, 'og:site_name', 'Green Tea');
   assert.ok(
     attribute(requireSingleMeta(html, label, 'og:title'), 'content')?.trim(),
     `${label} og:title must not be blank`,
@@ -99,8 +100,18 @@ function verifyPageMetadata({ label, generatedPath = label, html, isPost = false
   );
   const ogImage = attribute(requireSingleMeta(html, label, 'og:image'), 'content');
   requireAbsoluteHttps(ogImage, `${label} og:image`);
+  if (ogImage === `${productionOrigin}/og.png`) {
+    requireSingleMeta(html, label, 'og:image:width', '1200');
+    requireSingleMeta(html, label, 'og:image:height', '630');
+    const ogAlt = requireSingleMeta(html, label, 'og:image:alt');
+    assert.deepEqual(
+      metaTags(html, 'name', 'twitter:image:alt').map((tag) => attribute(tag, 'content')),
+      [attribute(ogAlt, 'content')],
+      `${label} Twitter image alt text must match Open Graph`,
+    );
+  }
 
-  return { canonicalUrl, description, ogImage };
+  return { canonicalUrl: expectedCanonical, description, ogImage };
 }
 
 function findGeneratedTextAssets(directory) {
@@ -193,7 +204,7 @@ function requirePage(relativePath, label) {
 }
 
 const home = requirePage('index.html', 'home page');
-const notFound = requirePage('404.html', '404 page');
+requirePage('404.html', '404 page');
 requirePage(join('blog', 'index.html'), 'blog index');
 
 const postPages = htmlPages
@@ -214,6 +225,11 @@ assert.ok(postPages.length > 0, 'Expected at least one generated blog post');
 const homeJsonLd = parseJsonLd(home.html, home.label);
 assert.equal(homeJsonLd.length, 1, 'home page must have exactly one JSON-LD script');
 const homeMetadata = verifyPageMetadata(home);
+const organizations = findNodesByType(homeJsonLd, 'Organization');
+assert.equal(organizations.length, 1, 'home page must define one Organization');
+const [organization] = organizations;
+assert.equal(organization['@id'], `${homeCanonical}#organization`);
+assert.equal(organization.name, 'Expressive Tea Team');
 const websites = findNodesByType(homeJsonLd, 'WebSite');
 assert.equal(websites.length, 1, 'home page JSON-LD must contain exactly one WebSite');
 const [website] = websites;
@@ -318,20 +334,10 @@ for (const post of postPages) {
     typeof blogPosting.author.name === 'string' && blogPosting.author.name.trim(),
     `${post.label} BlogPosting author.name must not be empty`,
   );
-  assert.equal(typeof blogPosting.publisher, 'object', `${post.label} publisher must be an object`);
-  assert.ok(
-    !Array.isArray(blogPosting.publisher) && blogPosting.publisher !== null,
-    `${post.label} publisher must be an object`,
-  );
-  assert.equal(
-    blogPosting.publisher['@type'],
-    'Organization',
-    `${post.label} publisher must be an Organization`,
-  );
-  assert.equal(
-    blogPosting.publisher.name,
-    'Expressive Tea Team',
-    `${post.label} publisher must be Expressive Tea Team`,
+  assert.deepEqual(
+    blogPosting.publisher,
+    { '@id': organization['@id'] },
+    `${post.label} publisher must reference the home page Organization`,
   );
   const publishedTime = requireSingleMeta(post.html, post.label, 'article:published_time');
   const modifiedTime = requireSingleMeta(post.html, post.label, 'article:modified_time');

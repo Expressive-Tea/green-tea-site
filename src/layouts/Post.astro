@@ -3,6 +3,7 @@ import Base from './Base.astro';
 
 interface Props {
   title: string;
+  seoTitle?: string;
   description: string;
   pubDate: Date;
   updatedDate?: Date;
@@ -12,7 +13,7 @@ interface Props {
   body: string;
 }
 
-const { title, description, pubDate, updatedDate, author, tags, heroImage, body } = Astro.props;
+const { title, seoTitle, description, pubDate, updatedDate, author, tags, heroImage, body } = Astro.props;
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'long',
@@ -38,8 +39,7 @@ const structuredData = {
     name: author,
   },
   publisher: {
-    '@type': 'Organization',
-    name: 'Expressive Tea Team',
+    '@id': new URL('/#organization', Astro.site).toString(),
   },
   mainEntityOfPage: canonicalURL,
   ...(tags && tags.length > 0 ? { keywords: tags.join(', ') } : {}),
@@ -47,7 +47,7 @@ const structuredData = {
 ---
 
 <Base
-  title={`${title} — Green Tea. Blog`}
+  title={`${seoTitle ?? title} — Green Tea Blog`}
   description={description}
   image={heroImage}
   ogType="article"

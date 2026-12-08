@@ -7,5 +7,6 @@ import sitemap from '@astrojs/sitemap';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://green-tea.expressive-tea.io',
+  trailingSlash: 'always',
   integrations: [mdx(), sitemap()]
 });

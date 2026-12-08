@@ -5,9 +5,9 @@ import Icon from './Icon.astro';
 // `icon` marks the links that become a mark on desktop. Their `label` is still the accessible
 // name — an icon-only link without one is a link a screen reader announces as its href.
 const navLinks = [
-  { label: 'Docs', href: 'https://green-tea.expressive-tea.io/docs', external: true },
+  { label: 'Docs', href: '/docs/', external: true },
   { label: 'Plugins', href: '/plugins/', external: false },
-  { label: 'Blog', href: '/blog', external: false },
+  { label: 'Blog', href: '/blog/', external: false },
   { label: 'GitHub', href: 'https://github.com/Expressive-Tea/green-tea', external: true, icon: 'github' as const },
   { label: 'npm', href: 'https://www.npmjs.com/package/@green-tea/core', external: true, icon: 'npm' as const },
   { label: 'JSR', href: 'https://jsr.io/@green-tea/core', external: true, icon: 'jsr' as const },

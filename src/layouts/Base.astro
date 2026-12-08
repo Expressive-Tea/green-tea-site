@@ -33,8 +33,11 @@ const {
   structuredData,
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
+const canonicalURL = robots.includes('noindex') ? undefined : new URL(Astro.url.pathname, Astro.site).toString();
 const ogImageURL = new URL(image, Astro.site).toString();
+const imageAlt = image === '/og.png'
+  ? 'Green Tea leaf and dependency graph. A zen, opinionated, type-safe framework. Your API is a graph, not a middleware chain.'
+  : undefined;
 const serializedStructuredData = structuredData
   ? JSON.stringify(structuredData).replace(/</g, '\\u003c')
   : undefined;
@@ -46,7 +49,7 @@ const serializedStructuredData = structuredData
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonicalURL} />
+    {canonicalURL && <link rel="canonical" href={canonicalURL} />}
 
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -54,10 +57,18 @@ const serializedStructuredData = structuredData
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
-    <meta property="og:url" content={canonicalURL} />
+    {canonicalURL && <meta property="og:url" content={canonicalURL} />}
+    <meta property="og:site_name" content="Green Tea" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageURL} />
+    {imageAlt && (
+      <>
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={imageAlt} />
+      </>
+    )}
     {
       ogType === 'article' && (
         <>
@@ -74,6 +85,7 @@ const serializedStructuredData = structuredData
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageURL} />
+    {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
 
     {serializedStructuredData && <script type="application/ld+json" set:html={serializedStructuredData} />}
 

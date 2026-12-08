@@ -72,7 +72,7 @@ those targets are not public yet. Before launch, confirm each one actually resol
 
 - The GitHub repo is public under that org.
 - `@green-tea/core` is published to npm under that name.
-- `https://green-tea.expressive-tea.io/docs` is live and serving the docs site.
+- `https://green-tea.expressive-tea.io/docs/` is live and serving the docs site.
 
 Every one of these is a visible 404 on the landing page until it's true.
 

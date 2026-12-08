@@ -2,8 +2,8 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 
-const title = 'Blog — Green Tea.';
-const description = 'Notes on building a zen, opinionated, type-safe HTTP framework.';
+const title = 'Green Tea Blog — TypeScript Framework Releases and Benchmarks';
+const description = 'Read Green Tea release notes, real-network benchmarks, and engineering stories from building a TypeScript web framework around a dependency graph.';
 
 const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
