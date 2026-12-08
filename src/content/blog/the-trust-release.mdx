@@ -1,6 +1,7 @@
 ---
 title: "Trust is a feature, and I had shipped it as a TODO"
-description: "What it took to make green-tea operable: an observability contract, shutdown that actually lets go, a routing difference between runtimes I did not know I had — and two people who contributed to a project with no stars."
+seoTitle: "The trust release: observability and shutdown"
+description: "Green Tea’s trust release adds an observability contract, fixes shutdown and cross-runtime routing, and credits two contributors to a project with no stars."
 pubDate: 2026-08-19
 author: "Diego Reséndez"
 tags: ["green-tea", "story", "observability", "contributors"]
@@ -8,7 +9,7 @@ draft: false
 ---
 
 There is a difference between a framework you can demo and a framework you can run, and for most of this year
-green-tea was firmly the first one.
+Green Tea was firmly the first one.
 
 The demo was good. Declare what a route needs, get a validated execution graph, run only the slice that route
 requires. That part works and I still think it is the right idea. But when someone asked me the question every
@@ -21,7 +22,7 @@ neither will you.
 
 I want to be precise about how bad that was, because I was oddly proud of having written it down.
 
-Declaring a gap is not the same as not having one. Every request that went through green-tea was anonymous. There
+Declaring a gap is not the same as not having one. Every request that went through Green Tea was anonymous. There
 was no id to correlate a slow response with the step that caused it, no per-step timing, and — worst of the three —
 the framework wrote to `console` in a handful of places, which means an application had no way to redirect its own
 framework's output. You could ship it, but you could not operate it.
@@ -45,7 +46,7 @@ wrong answers, one with the sign inverted. That is a story for another post.
 
 ## Shutdown: the framework was holding things it never let go of
 
-The second gap was quieter. Green-tea would boot your providers, hand you a database pool, and then, at shutdown,
+The second gap was quieter. Green Tea would boot your providers, hand you a database pool, and then, at shutdown,
 do nothing about it. `app.close()` drained requests and closed streams — it never told your code that the process
 was going away. So every application built on it re-implemented the same `process.on('SIGTERM')` block, and every
 one of them got the ordering slightly wrong, because the order you need is the reverse of the order things booted
@@ -82,7 +83,7 @@ valuable thing in my CI configuration.
 
 ## Then I pointed the same question at the part I am proudest of
 
-Mesh is the thing green-tea has that nothing else does: `@needs('billing')` resolves the same whether
+Mesh is the thing Green Tea has that nothing else does: `@needs('billing')` resolves the same whether
 billing runs in this process or on another machine. It is the idea I would put on a poster. It is
 also the part nobody has run in anger, which — after a day of finding out what "we never checked
 that" means — made it the obvious next place to look.

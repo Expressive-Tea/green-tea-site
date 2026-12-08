@@ -1,13 +1,14 @@
 ---
 title: "The release where I found out what I had shipped"
-description: "A second registry I announced that did not work, three ways your own code could take the process down, and the two improvements my benchmark was too small to see."
+seoTitle: "26.9.0-beta.1: registry, crashes, and benchmarks"
+description: "Green Tea 26.9.0-beta.1 covers a broken second registry, three ways user code could crash the process, and two gains a small benchmark missed."
 pubDate: 2026-09-04
 author: "Diego Reséndez"
 tags: ["green-tea", "release", "performance", "reliability"]
 draft: false
 ---
 
-The last release gave green-tea a way to say what it was doing. This one is mostly about what I saw once it could.
+The last release gave Green Tea a way to say what it was doing. This one is mostly about what I saw once it could.
 
 `26.9.0-beta.1` is out on npm and JSR. It has one contributed feature, a handful of things you may have been
 waiting for, and four corrections that exist because looking properly turned up problems that announcing loudly had
@@ -15,7 +16,7 @@ not.
 
 ## The second registry I announced did not work
 
-In August I wrote that green-tea now publishes to JSR as well as npm. That was true. What I did not check is
+In August I wrote that Green Tea now publishes to JSR as well as npm. That was true. What I did not check is
 whether anyone could use it.
 
 JSR serves `src/` rather than the tsup build. My ESM build had extensionless relative imports — fine for a bundler,
@@ -32,7 +33,7 @@ I would rather tell you the registry was broken for two weeks than have you disc
 
 ## Three ways your own code could take the process down
 
-The lifecycle stream from the last release is what made these findable. All three are the same shape: green-tea
+The lifecycle stream from the last release is what made these findable. All three are the same shape: Green Tea
 called something you gave it, and did not consider that it might throw.
 
 A `cors.origins` predicate runs per request. If yours threw — a malformed header, a regex on a value you did not

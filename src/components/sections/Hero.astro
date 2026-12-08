@@ -2,6 +2,12 @@
 import logoUrl from '../../assets/logo.svg?url';
 import Icon from '../Icon.astro';
 import GraphMotif from '../GraphMotif.astro';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
 ---
 
 <section class="hero">
@@ -12,7 +18,9 @@ import GraphMotif from '../GraphMotif.astro';
         <span class="hero__wordmark">Green Tea<span class="hero__dot">.</span></span>
       </div>
 
-      <h1>Declare intent. Derive execution. Build your product.</h1>
+      <h1>{title}</h1>
+
+      <p class="hero__subhead">Declare intent. Derive execution. Build your product.</p>
 
       <p class="hero__subhead">
         A zen, opinionated, type-safe TypeScript framework that turns what your code needs into a validated
@@ -23,7 +31,7 @@ import GraphMotif from '../GraphMotif.astro';
       <p class="hero__promise">You focus on business logic. Green Tea maintains the foundation.</p>
 
       <div class="btn-row hero__ctas">
-        <a class="btn btn--primary" href="https://green-tea.expressive-tea.io/docs" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn--primary" href="/docs/getting-started/" target="_blank" rel="noopener noreferrer">
           Get started
         </a>
         <a class="btn btn--ghost btn--mark" href="https://github.com/Expressive-Tea/green-tea" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
