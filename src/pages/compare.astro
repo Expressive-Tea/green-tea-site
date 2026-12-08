@@ -1,0 +1,224 @@
+---
+import Base from '../layouts/Base.astro';
+import ComparisonTable from '../components/ComparisonTable.astro';
+
+const title = 'Green Tea vs Express, Fastify, NestJS and Expressive Tea | TypeScript Frameworks';
+const description = 'Compare Green Tea with Express, Fastify, NestJS and Expressive Tea for TypeScript APIs. See how request pipelines, type safety, streaming and runtimes differ.';
+
+const cols = ['Express', 'Fastify', 'NestJS', 'Expressive Tea'];
+const rows = [
+  {
+    label: 'Pipeline model',
+    others: [
+      'Middleware and routers',
+      'Lifecycle hooks and encapsulated plugins',
+      'Middleware, guards, interceptors and pipes around controllers',
+      'Decorated routes on Express with InversifyJS',
+    ],
+    gt: 'Dependency graph for decorated routes',
+  },
+  {
+    label: 'Execution order',
+    others: [
+      'Matching middleware in registration order',
+      'Hook phase and scope, with hooks ordered within each phase',
+      'Lifecycle phase and binding scope, such as global, controller and route',
+      'Boot stages for setup, Express middleware order at request time',
+    ],
+    gt: 'Declared needs and outputs are topologically sorted',
+  },
+  {
+    label: 'Is req.user available?',
+    others: [
+      'Authentication middleware can set it before the handler',
+      'An authentication hook can set request.user, for example with @fastify/jwt',
+      'Depends on the authentication setup, such as a guard that attaches the user',
+      'Depends on the Express authentication middleware in use',
+    ],
+    gt: 'A declared user token must have a producer at boot. The producer supplies the value at request time.',
+  },
+  {
+    label: 'Type safety',
+    others: [
+      'Community TypeScript declarations via @types/express',
+      'Built-in TypeScript types and runtime schema validation',
+      'TypeScript types and runtime DI tokens. Validation can be added with pipes.',
+      'TypeScript declarations and runtime DI through InversifyJS',
+    ],
+    gt: 'Typed context in flow(). Decorated routes validate declared dependencies at boot.',
+  },
+  {
+    label: 'Pipeline inspection',
+    others: [
+      'Router debug logs',
+      'printRoutes() with includeHooks',
+      'Devtools graph and Routes explorer',
+      'Express router debug logs for the HTTP stack',
+    ],
+    gt: 'app.explain(), app.graph() and the /__graph__ viewer when devGraph is enabled',
+  },
+  {
+    label: 'Real-time',
+    others: [
+      'Stream SSE over the HTTP response. Attach a WebSocket library to the HTTP server.',
+      'WebSockets via @fastify/websocket',
+      'SSE via @Sse(). WebSockets via gateways and adapters.',
+      'Socket.IO engine',
+    ],
+    gt: 'AsyncIterable for SSE, NDJSON and WebSocket output. Node.js WebSockets use the optional ws peer.',
+  },
+  {
+    label: 'Cross-service calls',
+    others: [
+      'Choose a client, for example HTTP via fetch',
+      'Choose a client, for example HTTP via fetch',
+      'Microservices transports and message patterns',
+      'Teapot/Teacup gateway for forwarding HTTP routes',
+    ],
+    gt: 'Experimental mesh can resolve an exported remote step through @needs. Requires experimental: true and is unavailable on Workers.',
+  },
+  {
+    label: 'Plugin scope',
+    others: [
+      'App or router middleware, scoped by where it is mounted',
+      'Encapsulated by default. fastify-plugin can share across that boundary.',
+      'Module imports and exports for providers. Request hooks can have global, controller or route scope.',
+      'Plugins register at boot stages and can affect the shared Express app',
+    ],
+    gt: 'Plugins add graph nodes, subscribe to events and register teardown. Graph steps can still change request context.',
+  },
+  {
+    label: 'Runtimes',
+    others: [
+      'Node.js. Bun, Deno and Cloudflare Workers via Node compatibility.',
+      'Node.js and N|Solid in the LTS policy. Bun also documents running Fastify.',
+      'Node.js is the documented target',
+      'Node.js is the documented target',
+    ],
+    gt: 'Entry points for Node.js, Deno, Bun and Cloudflare Workers. Workers require nodejs_compat.',
+  },
+  {
+    label: 'Runtime dependencies',
+    others: [
+      'Includes router and body-parser',
+      'Includes find-my-way, avvio and pino',
+      'Core declares rxjs and reflect-metadata as peers',
+      'Includes express, inversify and socket.io',
+    ],
+    gt: 'reflect-metadata is the sole required dependency. ws and busboy are optional peers.',
+  },
+];
+---
+
+<Base title={title} description={description}>
+  <section class="section">
+    <div class="wrap">
+      <header class="comparison-intro">
+        <h1>Compare TypeScript API frameworks</h1>
+        <p>
+          Express, Fastify, NestJS, Expressive Tea and Green Tea can all serve <code>/users/:id</code>.
+          The differences show up when that route needs an authenticated user, a live stream or a call to another service.
+        </p>
+      </header>
+
+      <ComparisonTable caption="Request pipelines, capabilities and runtimes by framework" cols={cols} rows={rows} />
+
+      <div class="comparison-details prose">
+        <h2>Read it as a story</h2>
+        <p>
+          Say <code>/users/:id</code> needs a signed-in user. In Express and Expressive Tea, app or router middleware
+          can attach the user before the handler runs. In Fastify, an authentication hook can do that within the
+          plugin scope. In NestJS, a guard can decide whether the request reaches the controller. Green Tea lets the
+          handler declare <code>@needs('user')</code> and checks at boot that the graph can supply that token.
+          The authentication step still decides whether the credentials are valid.
+        </p>
+        <p>
+          If the route grows into a live feed, Green Tea's SSE, NDJSON and WebSocket handlers can all return an
+          <code>AsyncIterable</code>. If a step moves to a different process, the experimental mesh can supply an
+          exported remote step to the graph. That requires <code>experimental: true</code> and explicit peer configuration.
+        </p>
+
+        <h2>Choosing a framework</h2>
+
+        <h3>When to pick Express instead</h3>
+        <p>
+          Pick Express if you already rely on Express middleware or want to assemble routes and middleware directly.
+          A mounted router lets you keep related routes and their middleware together. Bun, Deno and Cloudflare
+          publish examples of running Express through their Node compatibility layers.
+          <a href="https://expressjs.com/guide/using-middleware/">Express middleware</a> ·
+          <a href="https://bun.com/guides/ecosystem/express">Bun guide</a> ·
+          <a href="https://docs.deno.com/examples/express_tutorial/">Deno guide</a> ·
+          <a href="https://developers.cloudflare.com/workers/tutorials/deploy-an-express-app/">Cloudflare Workers guide</a>
+        </p>
+
+        <h3>When to pick Fastify instead</h3>
+        <p>
+          Pick Fastify if you want schemas for input validation and response serialization, or need to scope hooks
+          and decorators to groups of routes. For example, you can put admin routes and their authentication hook
+          in the same plugin.
+          <a href="https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/">Schemas</a> ·
+          <a href="https://fastify.dev/docs/latest/Reference/Encapsulation/">Encapsulation</a> ·
+          <a href="https://fastify.dev/docs/latest/Reference/LTS/">LTS policy</a> ·
+          <a href="https://bun.com/blog/bun-v1.4.1">Bun example</a>
+        </p>
+
+        <h3>When to pick NestJS instead</h3>
+        <p>
+          Pick NestJS if your team wants shared conventions for modules, controllers and services, or needs its
+          message transports or WebSocket gateways. Its documented request lifecycle gives teams a common place
+          to put validation, authorization and response transformations.
+          <a href="https://docs.nestjs.com/fundamentals/custom-providers">Dependency injection</a> ·
+          <a href="https://docs.nestjs.com/faq/request-lifecycle">Request lifecycle</a> ·
+          <a href="https://docs.nestjs.com/microservices/basics">Microservices</a>
+        </p>
+
+        <h3>When to pick Expressive Tea instead</h3>
+        <p>
+          Stay on Expressive Tea if you maintain an existing app that uses its decorators, boot-stage plugins or
+          InversifyJS bindings. The project is in maintenance. Green Tea carries forward the declarative routing
+          and dependency injection ideas and uses its own graph and HTTP stack.
+          <a href="https://github.com/Expressive-Tea/expresive-tea">Expressive Tea project</a> ·
+          <a href="/blog/why-i-rebuilt-my-framework/">Why Green Tea was built</a>
+        </p>
+
+        <h3>When to pick Green Tea</h3>
+        <p>
+          Pick Green Tea if your routes share request-time dependencies and you want to inspect which steps run
+          for each route. Version <code>26.11.0-rc.2</code> is a release candidate with a small plugin ecosystem.
+          Core ships without authentication, rate limiting, CSRF protection or session-management plugins.
+          Plan how your app will supply the ones it needs.
+        </p>
+        <p>
+          The mesh is experimental, requires <code>experimental: true</code> and sits outside the API freeze.
+          If you need a stable cross-service interface today, use a separate client.
+          <a href="/blog/green-tea-26-11-0-rc-2/">RC.2 release notes</a> ·
+          <a href="/docs/stability/">API stability policy</a> ·
+          <a href="/plugins/">Plugin catalogue</a>
+        </p>
+
+        <p><a href="/#how-it-compares">← Back to the home page comparison</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .comparison-intro {
+    max-width: 70ch;
+    margin: 0 auto 2.5rem;
+    text-align: center;
+  }
+
+  .comparison-intro p {
+    color: var(--dim);
+    font-size: 1.1rem;
+  }
+
+  .comparison-details {
+    margin: 0 auto;
+  }
+
+  .comparison-details h3 {
+    margin-top: 1.5em;
+  }
+</style>
