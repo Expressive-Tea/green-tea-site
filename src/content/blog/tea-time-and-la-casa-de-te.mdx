@@ -1,0 +1,68 @@
+---
+title: "Two ways to watch the graph: a tea-house game and Tea Time"
+seoTitle: "Green Tea on video: La Casa de Té and Tea Time #01"
+description: "A multiplayer text game built with Green Tea, shown in eight minutes, and the first episode of Tea Time, a two-minute series that explains one Green Tea idea at a time, in English and Spanish."
+pubDate: 2026-12-16
+author: "Diego Reséndez"
+tags: ["green-tea", "video", "tea-time"]
+heroImage: "/blog/tea-time-01.png"
+---
+
+I have written a lot about why Green Tea treats your API as a graph. Today there are two videos that show it
+instead.
+
+## Tea Time #01: the graph
+
+Tea Time is a new series: one Green Tea idea per episode, about two minutes each, explaining the idea and why it
+exists rather than teaching code line by line. The first episode came out this morning, in two languages:
+
+- English: [The graph: why your API shouldn't be a line](https://youtu.be/aXdmb1jNvjQ)
+- Spanish: [El grafo: por qué tu API no debería ser una fila](https://youtu.be/FkTvV9mKEcg)
+
+It starts where most APIs start. Before a route answers, it checks the session, loads the user, validates the
+input and checks permissions. In most frameworks that is a line of middleware, and the line hides something:
+loading the user depends on the session, but that dependency is written nowhere. It lives only in the order. Move
+one line by accident and nothing warns you until production.
+
+In Green Tea every piece declares what it **needs** and what it **provides**. The episode uses a kitchen: to serve
+tea you need hot water and leaves; for hot water you need water and heat. Nobody writes "first the heat, then the
+water". The order comes from the needs. Because the needs are written down, a missing piece stops the app at boot
+and says who needed it. Each route runs only what it needs, and you can see the whole map.
+
+Both versions carry subtitles in both languages. New episodes come out every Wednesday, and specials on Fridays.
+Next week: the provider.
+
+## La Casa de Té: the graph in a real app
+
+[La Casa de Té](https://www.youtube.com/watch?v=xmrn_kuQ8Fw) is a small multiplayer text game. You walk through a
+six-room tea house, pick things up, talk to whoever shares the room and brew a bowl of matcha, while spectators
+watch everything live. The video is eight minutes, narrated in Spanish with English subtitles, and it covers more
+of Green Tea than any post I could write:
+
+- starting a project with `matcha new`;
+- one provider built at boot, and four steps that run per request (`player` → `room`, `inventory`);
+- each route running only the steps it needs, shown with `matcha explain`;
+- breaking it on purpose: remove the world provider and the server refuses to start, with the reason;
+- validation with Standard Schema (zod here): a mistyped command is a 422 before the handler runs;
+- the official `jwt` and `rate-limit` plugins as nodes of the same graph;
+- real time: playing over WebSocket and watching over Server-Sent Events;
+- the mesh (experimental): the tea pantry lives in another process, and the game serves its routes as its own;
+- the same server on Bun and Deno, changing only the entry file.
+
+The [game's source](https://github.com/Expressive-Tea/la-casa-de-te) is public. `npm install && npm run dev`, open
+two browser windows and play against yourself.
+
+## About the voices
+
+Both videos are made with ElevenLabs. In Tea Time the host is a synthetic voice, and the narration in both
+languages is a clone of my own voice. That is what lets every episode come out in English and Spanish on the same
+day. YouTube labels the videos as altered content, and I would rather tell you here too.
+
+## Where Green Tea is
+
+Green Tea is a release candidate (`26.11.0-rc.2`): the public API is frozen and stable is due at the end of January
+2027. If an episode explains something badly, or the game does something you would design differently, tell me in
+the [issues](https://github.com/Expressive-Tea/green-tea/issues). That is the kind of feedback a release candidate
+is for.
+
+That's the tea. 🍵
