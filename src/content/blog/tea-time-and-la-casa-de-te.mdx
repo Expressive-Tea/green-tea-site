@@ -20,7 +20,7 @@ exists rather than teaching code line by line. The first episode came out this m
 - Spanish: [El grafo: por qué tu API no debería ser una fila](https://youtu.be/FkTvV9mKEcg)
 
 It starts where most APIs start. Before a route answers, it checks the session, loads the user, validates the
-input and checks permissions. In most frameworks that is a line of middleware, and the line hides something:
+input and checks permissions. In most frameworks that is a middleware chain, and the chain hides something:
 loading the user depends on the session, but that dependency is written nowhere. It lives only in the order. Move
 one line by accident and nothing warns you until production.
 
