@@ -1,0 +1,73 @@
+{
+  "ratios": {
+    "note": "Share of raw Node http, same box, cross-framework harness (npm run bench).",
+    "points": [
+      {
+        "label": "26.9.0-beta.2",
+        "date": "2026-09",
+        "greenTea": {
+          "hello": 71.5,
+          "param": 68.7,
+          "pipeline": 67.3,
+          "validate": 69.2
+        },
+        "fastify": {
+          "hello": 77.3,
+          "param": 75.9,
+          "pipeline": 78.8,
+          "validate": 64.3
+        }
+      },
+      {
+        "label": "RC.1 (4566f31)",
+        "date": "2026-10-29",
+        "greenTea": {
+          "hello": 79.2,
+          "param": 73.4,
+          "pipeline": 72,
+          "validate": 70.1
+        },
+        "fastify": {
+          "hello": 77.4,
+          "param": 75.8,
+          "pipeline": 76.2,
+          "validate": 81.1
+        }
+      }
+    ]
+  },
+  "entries": [
+    {
+      "date": "2026-12-21",
+      "release": "RC.2 → RC.3 candidate",
+      "status": "running",
+      "headline": "A 9% mesh regression on Deno, found by the gate and bisected to one commit",
+      "body": "Node, Bun, boot time and streaming stayed within noise. Mesh calls on Deno lost 9% to the cancellation and streaming work, 51a21af. The fix moved Deno onto the disconnect sweep Node already used and brought it back to about −6%. The rest is the cost of the two features, and it is written down in the changelog. The full gate on the merged tree is running now."
+    },
+    {
+      "date": "2026-10-29",
+      "release": "26.9.0-beta.2 → RC.1",
+      "headline": "Node faster on most routes, Deno 3–8% slower on small ones, 200-route tables 14–24% faster on every runtime",
+      "body": "The radix router and a leaner Node path made Node faster almost everywhere. Deno paid about 5% for the router on small tables, accepted on purpose for the large-table gain. Two Deno costs from new features were found and fixed before the release."
+    },
+    {
+      "date": "2026-09",
+      "release": "26.9.0-beta.1 → beta.2",
+      "headline": "Nothing moved, and one flagged win did not survive a re-run",
+      "body": "Nine of ten rows overlapped. The tenth came out +4.3% for us and was +0.5% when measured again. Two runs on a busy laptop were thrown away first: they would have shown Green Tea overtaking Fastify, which was not true."
+    },
+    {
+      "date": "2026-09",
+      "release": "26.8.0-beta.1 → 26.9.0-beta.1",
+      "headline": "Within noise, except CORS preflight: +2.7%",
+      "body": "A cors.origins predicate stopped being called three times per preflight. In req/s that is small. For a predicate that looks something up over the network, it is two round trips saved."
+    },
+    {
+      "date": "2026-07-17",
+      "release": "Two machines, real network",
+      "headline": "Over a wire, every framework slowed down and the field reshuffled",
+      "body": "With the load generator on a second machine over gigabit Ethernet, Green Tea served 28,200 req/s against Fastify’s 34,000 and Express’s 9,800. The same run exposed an O(n²) operation in Green Tea’s own code.",
+      "link": "/blog/honest-benchmarks/"
+    }
+  ]
+}

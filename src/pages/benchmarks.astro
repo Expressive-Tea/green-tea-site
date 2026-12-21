@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 // A copy of bench/results.json from the core repo, written by `npm run bench`. To update this page,
 // replace the file with the one from the run you want to show. Every number below is derived from it.
 import data from '../data/benchmarks.json';
+// Hand-written from the release gates in BENCHMARKS.md: those compare two versions, which no single run can.
+import history from '../data/benchmark-history.json';
 
 const title = 'Green Tea benchmarks — req/s against Express, Fastify and NestJS';
 const description =
@@ -53,6 +55,12 @@ const stats = [
 ];
 
 const { env, config } = data;
+// The harness reports os.totalmem() in decimal GB: what the kernel can use, not what is installed.
+// 67 GB usable is a 64 GB machine, so round the binary size to the nearest power of two.
+const usableGb = parseFloat(env.ram);
+const ramGb = Number.isFinite(usableGb) ? 2 ** Math.round(Math.log2(usableGb / 1.073741824)) : undefined;
+const ratioKeys = ['hello', 'param', 'pipeline', 'validate'];
+const ratioTitles: Record<string, string> = { hello: 'JSON hello', param: 'Route param', pipeline: 'Pipeline', validate: 'POST + validation' };
 const repo = 'https://github.com/Expressive-Tea/green-tea';
 const runCommands = ['git clone ' + repo, 'cd green-tea', 'npm ci', 'npm run bench'].join('\n');
 const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
@@ -181,17 +189,141 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
     </div>
   </section>
 
+  <section>
+    <div class="wrap bench-why">
+      <div class="bench-head">
+        <p class="kicker">Honest by design</p>
+        <h2>We would rather look slower than be wrong</h2>
+        <p>
+          A benchmark page is easy to make flattering. Pick the route you win on, measure on the machine that helps you,
+          drop the runs that disagree. We do the opposite, and this is how.
+        </p>
+      </div>
+
+      <div class="bench-why__grid">
+        <article>
+          <h3>What “one machine, loopback” means</h3>
+          <p>
+            The server and the load generator (autocannon) run on the same computer, and requests never touch a network
+            card: they go from one process to another through the operating system's loopback interface. There is no
+            latency, no bandwidth limit and no packet loss, and the load generator competes with the server for the same
+            CPU cores.
+          </p>
+          <p>
+            So the absolute numbers are higher than anything you will see in production, and the gaps between frameworks
+            are not the gaps you would see behind a real network. When we moved the load generator to a second machine,
+            every framework slowed down and the field reshuffled:{' '}
+            <a href="/blog/honest-benchmarks/">the two-machine run</a>.
+          </p>
+        </article>
+
+        <article>
+          <h3>Why we measure this way anyway</h3>
+          <p>
+            Because anyone can repeat it. One machine and four commands reproduce every number on this page, and every
+            framework runs under exactly the same conditions as the others. That makes the <strong>ratios</strong>{' '}
+            between frameworks meaningful, even where the absolute req/s are not.
+          </p>
+          <p>
+            Each figure is a median of {config.runs} runs after a warm-up, and every release comparison alternates which
+            side runs first and comes with an A/A run, so we know how much the same code moves between two runs on the
+            same box.
+          </p>
+        </article>
+
+        <article>
+          <h3>What we refuse to do</h3>
+          <ul class="bench-list">
+            <li>Hide a scenario we lose. Fastify is ahead on three of four, and all four are here.</li>
+            <li>Keep a run because it flatters us. Two laptop runs that showed Green Tea overtaking Fastify were thrown away: a busy desktop session was skewing them.</li>
+            <li>Quote a percentage without the hardware, date and commit it was measured on.</li>
+            <li>Call a difference real when it sits inside the noise.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--panel">
+    <div class="wrap">
+      <div class="bench-head">
+        <p class="kicker">History</p>
+        <h2>Every release, measured against the last one</h2>
+        <p>
+          Before a release, the candidate runs against the previous version on Node, Deno and Bun. A regression that stands
+          out from the noise is fixed or written down with its cause. These are the results so far.
+        </p>
+      </div>
+
+      <div class="bench-ratio">
+        <h3>Share of raw Node http, release by release</h3>
+        <div class="bench-scroll" role="region" aria-label="Share of raw Node http by release" tabindex="0">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th scope="col">Release</th>
+                {ratioKeys.map((k) => <th scope="col" class="num">{ratioTitles[k]}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {
+                history.ratios.points.map((p) => (
+                  <>
+                    <tr class="is-gt">
+                      <th scope="row">Green Tea · {p.label}</th>
+                      {ratioKeys.map((k) => <td class="num">{(p.greenTea as Record<string, number>)[k].toFixed(1)}%</td>)}
+                    </tr>
+                    <tr>
+                      <th scope="row">Fastify · same run</th>
+                      {ratioKeys.map((k) => <td class="num">{(p.fastify as Record<string, number>)[k].toFixed(1)}%</td>)}
+                    </tr>
+                  </>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="bench-ratio__note">
+          The share of raw Node http is the only number that survives a change of hardware or load, so it is the one to compare
+          over time. Fastify's validation score rose 17 points between these two runs because Fastify itself got faster.
+        </p>
+      </div>
+
+      <ol class="bench-timeline">
+        {
+          history.entries.map((e) => (
+            <li class={e.status === 'running' ? 'is-running' : undefined}>
+              <div class="bench-timeline__meta">
+                <span class="bench-timeline__date">{e.date}</span>
+                <span class="bench-timeline__release">{e.release}</span>
+                {e.status === 'running' && <span class="bench-tag">measuring now</span>}
+              </div>
+              <h3>{e.headline}</h3>
+              <p>
+                {e.body}
+                {e.link && (
+                  <>
+                    {' '}
+                    <a href={e.link}>Read the post →</a>
+                  </>
+                )}
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="bench-timeline__more">
+        Every table, every A/A run and every bisect is in <a href={benchmarksMd} target="_blank" rel="noopener noreferrer">BENCHMARKS.md</a>.
+      </p>
+    </div>
+  </section>
+
   <section class="section--panel">
     <div class="wrap bench-honest">
       <div>
         <p class="kicker">Read this before quoting a number</p>
-        <h2>How these numbers were made</h2>
+        <h2>The fine print</h2>
         <ul class="bench-list">
-          <li>
-            <strong>One machine, loopback.</strong> The load generator shared the CPU with the server. That inflates every
-            number and narrows the gaps. Over a real network the field looks different, as{' '}
-            <a href="/blog/honest-benchmarks/">the two-machine run</a> showed.
-          </li>
           <li>
             <strong>Parity, not defaults.</strong> Green Tea runs with <code>security: false</code> in the framework tables so its
             headers match the others. Its defaults cost {signed(secured / parity - 1)} ({fmt(parity)} → {fmt(secured)} req/s).
@@ -205,7 +337,7 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
           </li>
         </ul>
         <p class="bench-env">
-          {env.date} · core <code>{env.commit}</code> · {env.cpu} · {env.ram} RAM · Node {env.node} · autocannon,{' '}
+          {env.date} · core <code>{env.commit}</code> · {env.cpu} · {ramGb ? ramGb + ' GB' : env.ram} RAM · Node {env.node} · autocannon,{' '}
           {config.conns} connections, {config.duration} s per run, median of {config.runs} runs after {config.warmup} warm-up
         </p>
       </div>
@@ -218,18 +350,150 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
           It writes the tables to <code>BENCHMARKS.md</code> on your machine. If your numbers disagree with ours, we want to know:{' '}
           <a href={`${repo}/issues`} target="_blank" rel="noopener noreferrer">open an issue</a>.
         </p>
-        <h3>Every release is gated on the last one</h3>
-        <p>
-          Before a release, the candidate runs against the previous release on Node, Deno and Bun, alternating which side
-          goes first, next to an A/A run that shows the noise. A regression that stands out from the noise is fixed or
-          written down with its cause. Every gate so far is in <a href={benchmarksMd} target="_blank" rel="noopener noreferrer">BENCHMARKS.md</a>.
-        </p>
       </div>
     </div>
   </section>
 </Base>
 
 <style>
+  .bench-why__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 2rem;
+  }
+
+  .bench-why__grid h3 {
+    font-size: 1.15rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .bench-why__grid p,
+  .bench-why__grid li {
+    color: var(--dim);
+  }
+
+  .bench-why__grid strong {
+    color: var(--ink);
+  }
+
+  .bench-ratio {
+    max-width: 820px;
+    margin: 0 auto 3rem;
+  }
+
+  .bench-ratio h3 {
+    font-size: 1.1rem;
+  }
+
+  .bench-ratio__note {
+    color: var(--dim);
+    font-size: 0.88rem;
+    margin-top: 0.75rem;
+  }
+
+  .bench-scroll {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(139, 148, 158, 0.18);
+  }
+
+  .bench-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  .bench-table th,
+  .bench-table td {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(139, 148, 158, 0.12);
+  }
+
+  .bench-table thead th {
+    color: var(--dim);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .bench-table tbody th {
+    font-weight: 500;
+  }
+
+  .bench-table td {
+    color: var(--dim);
+  }
+
+  .bench-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bench-table .is-gt th,
+  .bench-table .is-gt td {
+    color: var(--matcha);
+    font-weight: 600;
+  }
+
+  .bench-timeline {
+    list-style: none;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 0 0 1.5rem;
+    border-left: 2px solid rgba(139, 148, 158, 0.2);
+  }
+
+  .bench-timeline li {
+    position: relative;
+    padding: 0 0 2rem;
+  }
+
+  .bench-timeline li::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.5rem - 6px);
+    top: 0.35rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--matcha);
+  }
+
+  .bench-timeline li.is-running::before {
+    background: var(--violet);
+  }
+
+  .bench-timeline__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--dim);
+  }
+
+  .bench-timeline__release {
+    color: var(--matcha);
+    font-weight: 600;
+  }
+
+  .bench-timeline h3 {
+    font-size: 1.1rem;
+    margin: 0.35rem 0 0.4rem;
+  }
+
+  .bench-timeline p {
+    color: var(--dim);
+    margin: 0;
+  }
+
+  .bench-timeline__more {
+    max-width: 820px;
+    margin: 0 auto;
+    color: var(--dim);
+  }
+
   .bench-hero {
     padding-block: clamp(3.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
   }
