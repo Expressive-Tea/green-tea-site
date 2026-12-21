@@ -1,9 +1,9 @@
 {
   "ratios": {
-    "note": "Share of raw Node http, same box, cross-framework harness (npm run bench).",
+    "note": "Share of raw Node http, same box, cross-framework harness (npm run bench). Rows before rc.3 ran under tsx, which understated Fastify.",
     "points": [
       {
-        "label": "26.9.0-beta.2",
+        "label": "26.9.0-beta.2 · old harness",
         "date": "2026-09",
         "greenTea": {
           "hello": 71.5,
@@ -19,7 +19,7 @@
         }
       },
       {
-        "label": "RC.1 (4566f31)",
+        "label": "RC.1 (4566f31) · old harness",
         "date": "2026-10-29",
         "greenTea": {
           "hello": 79.2,
@@ -33,16 +33,32 @@
           "pipeline": 76.2,
           "validate": 81.1
         }
+      },
+      {
+        "label": "rc.3 (67d2d49)",
+        "date": "2026-12-21",
+        "greenTea": {
+          "hello": 76.4,
+          "param": 71.8,
+          "pipeline": 68.9,
+          "validate": 74.5
+        },
+        "fastify": {
+          "hello": 93,
+          "param": 92.7,
+          "pipeline": 93.2,
+          "validate": 88
+        }
       }
     ]
   },
   "entries": [
     {
       "date": "2026-12-21",
-      "release": "RC.2 → RC.3 candidate",
-      "status": "running",
-      "headline": "A 9% mesh regression on Deno, found by the gate and bisected to one commit",
-      "body": "Node, Bun, boot time and streaming stayed within noise. Mesh calls on Deno lost 9% to the cancellation and streaming work, 51a21af. The fix moved Deno onto the disconnect sweep Node already used and brought it back to about −6%. The rest is the cost of the two features, and it is written down in the changelog. The full gate on the merged tree is running now."
+      "release": "RC.2 → RC.3",
+      "headline": "Flat on every runtime except mesh on Deno, and a fix to our own harness",
+      "body": "Nineteen cases on Node, Deno and Bun stayed within noise, and so did boot time and streaming. Mesh calls on Deno are 5.7% slower, from the cancellation work in 51a21af; a fix took back a third of it, and mesh is still experimental. The same run showed Fastify at 106% of raw http. The cause was our harness, not Fastify: run through tsx, Fastify booted slow most of the time. Servers now run as plain JavaScript in interleaved rounds, and Green Tea measures 74–85% of Fastify.",
+      "link": "/blog/we-fixed-our-benchmark/"
     },
     {
       "date": "2026-10-29",

@@ -72,8 +72,9 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
       <p class="kicker">Benchmarks</p>
       <h1>Fast where it counts.<br />Honest about the rest.</h1>
       <p class="bench-hero__lede">
-        Green Tea resolves a validated dependency graph for every route and still keeps pace with Fastify on a plain
-        JSON route. Where it is behind, the table says so. Every number on this page comes from a harness you can run.
+        Green Tea resolves a validated dependency graph for every route and still serves three quarters of what raw
+        Node http does: ahead of NestJS, three times Express. Fastify is faster, and the table says by how much. Every
+        number on this page comes from a harness you can run.
       </p>
       <div class="btn-row bench-hero__ctas">
         <a class="btn btn--primary" href="#run-it">Run it yourself</a>
@@ -110,7 +111,7 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
         {
           behind.length > 0 && (
             <p class="bench-versus__note">
-              Fastify is ahead on {behind.map((s) => short(s.title)).join(', ')} in this run.
+              Fastify is ahead on {behind.length === scenarios.length ? 'every scenario' : behind.map((s) => short(s.title)).join(', ')} in this run.
               We publish those rows anyway: a benchmark that only shows wins is an advert.
             </p>
           )
@@ -225,17 +226,18 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
             between frameworks meaningful, even where the absolute req/s are not.
           </p>
           <p>
-            Each figure is a median of {config.runs} runs after a warm-up, and every release comparison alternates which
-            side runs first and comes with an A/A run, so we know how much the same code moves between two runs on the
-            same box.
+            Each figure is a median of {config.runs} rounds. Every round boots each framework fresh and alternates the
+            order, so no framework gets a lucky boot or a quiet minute to itself. Every release comparison comes with an
+            A/A run, so we know how much the same code moves between two runs on the same box.
           </p>
         </article>
 
         <article>
           <h3>What we refuse to do</h3>
           <ul class="bench-list">
-            <li>Hide a scenario we lose. Fastify is ahead on three of four, and all four are here.</li>
+            <li>Hide a scenario we lose. Fastify is ahead on all four, and all four are here.</li>
             <li>Keep a run because it flatters us. Two laptop runs that showed Green Tea overtaking Fastify were thrown away: a busy desktop session was skewing them.</li>
+            <li>Keep a number after we find our own tool was wrong. In December our harness misread Fastify; we fixed it and withdrew what it had measured.</li>
             <li>Quote a percentage without the hardware, date and commit it was measured on.</li>
             <li>Call a difference real when it sits inside the noise.</li>
           </ul>
@@ -285,7 +287,10 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
         </div>
         <p class="bench-ratio__note">
           The share of raw Node http is the only number that survives a change of hardware or load, so it is the one to compare
-          over time. Fastify's validation score rose 17 points between these two runs because Fastify itself got faster.
+          over time. Before rc.3 the harness ran every server through <code>tsx</code>, which put Fastify in a slow mode on most
+          boots, so its older rows understate it. They stay here as the record. Green Tea's own share barely moved under
+          either harness.{' '}
+          <a href="/blog/we-fixed-our-benchmark/">What happened</a>.
         </p>
       </div>
 
@@ -338,7 +343,7 @@ const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
         </ul>
         <p class="bench-env">
           {env.date} · core <code>{env.commit}</code> · {env.cpu} · {ramGb ? ramGb + ' GB' : env.ram} RAM · Node {env.node} · autocannon,{' '}
-          {config.conns} connections, {config.duration} s per run, median of {config.runs} runs after {config.warmup} warm-up
+          {config.conns} connections, {config.duration} s per run, median of {config.runs} interleaved rounds on a fresh server, {config.warmup} warm-up each
         </p>
       </div>
 

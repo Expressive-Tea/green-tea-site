@@ -1,0 +1,73 @@
+---
+title: "Our benchmark was wrong about Fastify. Here is how we found it."
+seoTitle: "Fixing a benchmark harness that misread Fastify"
+description: "Running every server through tsx put Fastify in a slow mode on most boots. What we measured, what we changed in the harness, and why the regression gate still holds."
+pubDate: 2026-12-21
+author: "Diego Reséndez"
+tags: ["green-tea", "benchmarks", "honesty"]
+---
+
+The rc.3 benchmark run said Fastify serves **106%** of what raw Node `http` does on a JSON route. In
+October, on the same box, the same harness said **77%**. Fastify did not get 30 points faster in two
+months, and a framework beating the server it runs on is a claim worth checking before you print it.
+
+## What we ruled out
+
+- **Parity.** The two servers return the same body and equivalent headers, 187 against 191 bytes.
+  Fastify sends `content-length`, and raw `http` sends chunked.
+- **A Fastify upgrade.** The lockfile had moved from Fastify `5.11.3` to `5.12.8`. Run side by
+  side and interleaved, the two versions measured within noise of each other, at 93–95% of raw
+  `http`.
+- **CPU placement.** The Ryzen in our bench box has two core complexes with separate L3 caches.
+  Pinning the server and the load generator to the same complex, or to different ones, changed
+  nothing.
+
+## What it was
+
+Our harness started every Node server as `node --import tsx bench/servers/<name>.ts`, and
+measured each framework from a single boot, one after another.
+
+Under `tsx`, Fastify booted into one of two modes, about 34k req/s or about 44k req/s, with nothing
+in between. On any one boot, every scenario landed in the same mode. It booted fast on 3 boots out
+of 12. Raw `http` also lost about 10%. With the same server files bundled to plain JavaScript and
+run with `node`, Fastify booted fast **13 times out of 13**.
+
+So one run caught Fastify on a slow boot, and the next on a fast one. Green Tea barely moved
+between the two setups, which is why the numbers looked plausible for months.
+
+## What changed in the harness
+
+`npm run bench` now bundles each Node server with esbuild and runs it on plain `node`. Each
+framework's published code stays as it ships. The run is split into rounds: every round boots each
+framework fresh and measures every scenario once, and the order alternates. A slow boot, or a busy
+minute on the box, is spread across every framework and no longer lands on just one.
+
+## The corrected numbers
+
+The table shows each framework's share of raw Node `http`. It is one box over loopback, the
+median of five rounds, with a coefficient of variation of at most 4.1%:
+
+| Scenario | Fastify | Green Tea | NestJS on Fastify | Express |
+| --- | --- | --- | --- | --- |
+| JSON hello | 93% | 76% | 69% | 23% |
+| Route param | 93% | 72% | 67% | 23% |
+| Pipeline (3 steps) | 93% | 69% | 60% | 23% |
+| POST + validation | 88% | 75% | 66% | 26% |
+
+Green Tea serves **74–85% of Fastify's throughput**. That puts it 7–15% ahead of NestJS on Fastify,
+and at about three times Express. Two earlier claims came from the old harness, and we have
+withdrawn them: that Green Tea was ahead of Fastify on a plain JSON route, and that Fastify had got
+faster at validation. The [two-machine run from July](/blog/honest-benchmarks/) had Green Tea at 83%
+of Fastify over a real network. That is the same picture this run shows.
+
+## Why the regression gate still holds
+
+The release gate is a different tool. It compares a Green Tea candidate with the previous
+release, on the same harness, in alternating rounds, in a container pinned to four cores, with an
+A/A run to measure the noise. Whatever `tsx` does, it does to both sides. Its verdict on rc.3
+stands: nineteen cases on Node, Deno and Bun moved within noise. The one exception is mesh on Deno,
+at −5.7%. That cost is known, and mesh is still experimental.
+
+Every number here, along with the A/B runs that found the problem, is in
+[BENCHMARKS.md](https://github.com/Expressive-Tea/green-tea/blob/develop/BENCHMARKS.md). The
+[benchmarks page](/benchmarks/) now shows the corrected run.
