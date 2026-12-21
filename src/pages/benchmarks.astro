@@ -1,0 +1,273 @@
+---
+import Base from '../layouts/Base.astro';
+// A copy of bench/results.json from the core repo, written by `npm run bench`. To update this page,
+// replace the file with the one from the run you want to show.
+import data from '../data/benchmarks.json';
+
+const title = 'Green Tea benchmarks — req/s against Express, Fastify and NestJS';
+const description =
+  'Reproducible Green Tea benchmarks: requests per second against raw Node http, Fastify, NestJS and Express, across Node, Deno and Bun, with the caveats that come with them.';
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+const NAMES: Record<string, string> = {
+  'raw-http': 'raw Node http',
+  'green-tea': 'Green Tea',
+  fastify: 'Fastify',
+  express: 'Express',
+  'nestjs-fastify': 'NestJS on Fastify',
+  'nestjs-express': 'NestJS on Express',
+};
+
+const RUNTIMES: Record<string, string> = { node: 'Node', deno: 'Deno', bun: 'Bun' };
+
+const scenarios = data.scenarios.map((s) => {
+  const rows = [...s.rows].sort((a, b) => b.reqSec.median - a.reqSec.median);
+  const raw = rows.find((r) => r.framework === 'raw-http')?.reqSec.median ?? rows[0].reqSec.median;
+  return { ...s, rows, raw };
+});
+// runtimes: one { runtime, scenario, reqSec } per cell, in the order the run measured them.
+const runtimeNames = [...new Set(data.runtimes.map((r) => r.runtime))];
+const runtimeRows = [...new Set(data.runtimes.map((r) => r.scenario))].map((scenario) => ({
+  scenario,
+  cells: runtimeNames.map((runtime) => data.runtimes.find((r) => r.runtime === runtime && r.scenario === scenario)?.reqSec),
+}));
+const parity = data.secureCost.find((c) => c.label.startsWith('security:false'))!.reqSec;
+const secured = data.secureCost.find((c) => c.label.startsWith('security:true'))!.reqSec;
+const { env, config } = data;
+const repo = 'https://github.com/Expressive-Tea/green-tea/blob/develop/BENCHMARKS.md';
+---
+
+<Base title={title} description={description}>
+  <section class="section">
+    <div class="wrap">
+      <header class="bench-intro">
+        <h1>Benchmarks</h1>
+        <p>
+          Requests per second for the same small app written in each framework, measured with autocannon.
+          The harness is in the core repo, so you can run it on your own hardware with <code>npm run bench</code>.
+        </p>
+      </header>
+
+      <div class="bench-note prose">
+        <p>
+          <strong>Read the ratios, not the absolute numbers.</strong> Every framework ran over loopback on one machine,
+          sharing its cores with the load generator. That inflates every number and narrows the gaps between frameworks.
+          Over a real network the picture changes, as{' '}
+          <a href="/blog/honest-benchmarks/">the two-machine run</a> showed. Green Tea runs with <code>security: false</code>
+          in the framework tables so its headers match the others. What its secure defaults cost is shown further down.
+        </p>
+        <p class="bench-env">
+          Measured {env.date} at core commit <code>{env.commit}</code> · {env.cpu} · Node {env.node} ·
+          {config.conns} connections, {config.duration} s per run, median of {config.runs} runs.
+        </p>
+      </div>
+
+      {
+        scenarios.map((s) => (
+          <div class="bench-block">
+            <h2>
+              {s.title}
+              {s.approximation && <span class="bench-tag">approximation</span>}
+            </h2>
+            <div class="bench-scroll" role="region" aria-label={s.title} tabindex="0">
+              <table class="bench-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Framework</th>
+                    <th scope="col" class="num">req/s</th>
+                    <th scope="col" class="num">of raw http</th>
+                    <th scope="col" class="num">p99 (ms)</th>
+                    <th scope="col" class="bar-col"><span class="sr-only">Relative throughput</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.rows.map((r) => (
+                    <tr class={r.framework === 'green-tea' ? 'is-gt' : undefined}>
+                      <th scope="row">{NAMES[r.framework] ?? r.framework}</th>
+                      <td class="num">{fmt(r.reqSec.median)}</td>
+                      <td class="num">{pct(r.reqSec.median / s.raw)}</td>
+                      <td class="num">{r.p99}</td>
+                      <td class="bar-col">
+                        <span class="bar" style={`width: ${(r.reqSec.median / s.rows[0].reqSec.median) * 100}%`} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))
+      }
+
+      <div class="bench-block prose">
+        <h2>Green Tea across runtimes</h2>
+        <p>The same app and the same built bundle on each runtime, on the same box. Compare across a row only.</p>
+      </div>
+      <div class="bench-scroll" role="region" aria-label="Green Tea across runtimes" tabindex="0">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th scope="col">Scenario</th>
+              {runtimeNames.map((r) => <th scope="col" class="num">{RUNTIMES[r] ?? r}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {
+              runtimeRows.map((row) => (
+                <tr>
+                  <th scope="row">{row.scenario}</th>
+                  {row.cells.map((v) => (
+                    <td class="num">{v === undefined ? '—' : fmt(v)}</td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bench-block prose">
+        <h2>What secure defaults cost</h2>
+        <p>
+          Green Tea sends security headers by default. On a JSON hello route that costs{' '}
+          <strong>{pct(1 - secured / parity)}</strong> of throughput on this box
+          ({fmt(parity)} req/s without them, {fmt(secured)} with them).
+        </p>
+
+        <h2>Every release is measured against the last one</h2>
+        <p>
+          Before a release, the harness runs the release candidate against the previous release on Node, Deno and Bun,
+          alternating which side goes first, with an A/A run to show the noise. A regression that separates from the noise
+          is either fixed or written down with its cause. The full tables, the methodology and every past gate are in{' '}
+          <a href={repo}>BENCHMARKS.md</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .bench-intro {
+    max-width: 70ch;
+    margin: 0 auto 2rem;
+    text-align: center;
+  }
+
+  .bench-intro p {
+    color: var(--dim);
+    font-size: 1.1rem;
+  }
+
+  .bench-note {
+    max-width: 75ch;
+    margin: 0 auto 2.5rem;
+  }
+
+  .bench-env {
+    color: var(--dim);
+    font-size: 0.9rem;
+  }
+
+  .bench-block {
+    max-width: 75ch;
+    margin: 2.5rem auto 1rem;
+  }
+
+  .bench-block h2 {
+    font-size: 1.25rem;
+  }
+
+  .bench-tag {
+    margin-left: 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--dim);
+    border: 1px solid rgba(139, 148, 158, 0.3);
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    vertical-align: middle;
+  }
+
+  .bench-scroll {
+    max-width: 75ch;
+    margin: 0 auto;
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(139, 148, 158, 0.18);
+  }
+
+  .bench-scroll:focus-visible {
+    outline: 2px solid var(--matcha);
+    outline-offset: 2px;
+  }
+
+  .bench-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+
+  .bench-table th,
+  .bench-table td {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(139, 148, 158, 0.12);
+  }
+
+  .bench-table thead th {
+    font-weight: 600;
+    color: var(--dim);
+    font-size: 0.85rem;
+  }
+
+  .bench-table tbody th {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .bench-table td {
+    color: var(--dim);
+  }
+
+  .bench-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .bar-col {
+    width: 30%;
+  }
+
+  .bar {
+    display: block;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: rgba(139, 148, 158, 0.35);
+  }
+
+  .bench-table .is-gt {
+    background: rgba(95, 184, 138, 0.07);
+  }
+
+  .bench-table .is-gt th,
+  .bench-table .is-gt td {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .is-gt .bar {
+    background: var(--matcha);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

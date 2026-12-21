@@ -1,0 +1,446 @@
+{
+  "env": {
+    "date": "2026-10-29",
+    "commit": "4566f31",
+    "node": "v22.23.1",
+    "os": "linux",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor (16 cores)",
+    "ram": "67 GB",
+    "pinned": false
+  },
+  "config": {
+    "conns": 100,
+    "duration": 10,
+    "runs": 5,
+    "warmup": 1,
+    "pipelining": 1
+  },
+  "scenarios": [
+    {
+      "title": "JSON hello (overhead)",
+      "name": "hello",
+      "rows": [
+        {
+          "framework": "raw-http",
+          "reqSec": {
+            "median": 47469.1,
+            "min": 47192.73,
+            "max": 48004.37,
+            "stddev": 269.02890451399486,
+            "cv": 0.0056617632193964144
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 4
+        },
+        {
+          "framework": "fastify",
+          "reqSec": {
+            "median": 36740.37,
+            "min": 36641.46,
+            "max": 37243.64,
+            "stddev": 214.65425409248226,
+            "cv": 0.005826132913876785
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 4
+        },
+        {
+          "framework": "express",
+          "reqSec": {
+            "median": 11098.55,
+            "min": 11000.37,
+            "max": 11182.91,
+            "stddev": 66.7811100836154,
+            "cv": 0.006025867495164444
+          },
+          "p50": 8,
+          "p99": 12,
+          "p999": 14
+        },
+        {
+          "framework": "green-tea",
+          "reqSec": {
+            "median": 37598.55,
+            "min": 37162.19,
+            "max": 37653.82,
+            "stddev": 180.19629658791482,
+            "cv": 0.004804609848274523
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 5
+        },
+        {
+          "framework": "nestjs-express",
+          "reqSec": {
+            "median": 10066.55,
+            "min": 9990.91,
+            "max": 10121.6,
+            "stddev": 49.181765970733586,
+            "cv": 0.0048902075440459426
+          },
+          "p50": 9,
+          "p99": 13,
+          "p999": 16
+        },
+        {
+          "framework": "nestjs-fastify",
+          "reqSec": {
+            "median": 36205.1,
+            "min": 35969.46,
+            "max": 36626.91,
+            "stddev": 239.33000477165558,
+            "cv": 0.006602437612625466
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 4
+        }
+      ]
+    },
+    {
+      "title": "Route param",
+      "name": "param",
+      "rows": [
+        {
+          "framework": "raw-http",
+          "reqSec": {
+            "median": 47661.1,
+            "min": 47061.82,
+            "max": 48027.64,
+            "stddev": 334.1152775914324,
+            "cv": 0.007027904143674679
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 4
+        },
+        {
+          "framework": "fastify",
+          "reqSec": {
+            "median": 36135.28,
+            "min": 35867.64,
+            "max": 36391.28,
+            "stddev": 184.11967651503156,
+            "cv": 0.005092910836977374
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 4
+        },
+        {
+          "framework": "express",
+          "reqSec": {
+            "median": 10889.1,
+            "min": 10872.37,
+            "max": 10924.73,
+            "stddev": 18.709325375330668,
+            "cv": 0.0017176428734098992
+          },
+          "p50": 8,
+          "p99": 12,
+          "p999": 14
+        },
+        {
+          "framework": "green-tea",
+          "reqSec": {
+            "median": 35000.73,
+            "min": 34878.55,
+            "max": 35088,
+            "stddev": 69.54965035138484,
+            "cv": 0.001987752137162527
+          },
+          "p50": 2,
+          "p99": 4,
+          "p999": 5
+        },
+        {
+          "framework": "nestjs-express",
+          "reqSec": {
+            "median": 9589.46,
+            "min": 9534.91,
+            "max": 9676,
+            "stddev": 49.39604299941435,
+            "cv": 0.0051436658697942604
+          },
+          "p50": 10,
+          "p99": 14,
+          "p999": 16
+        },
+        {
+          "framework": "nestjs-fastify",
+          "reqSec": {
+            "median": 33253.1,
+            "min": 32969.46,
+            "max": 33756,
+            "stddev": 254.90284160048154,
+            "cv": 0.007652733271277979
+          },
+          "p50": 3,
+          "p99": 3,
+          "p999": 4
+        }
+      ]
+    },
+    {
+      "title": "Pipeline (3 steps)",
+      "name": "pipeline",
+      "approximation": true,
+      "rows": [
+        {
+          "framework": "raw-http",
+          "reqSec": {
+            "median": 46360.73,
+            "min": 46192,
+            "max": 46509.1,
+            "stddev": 111.17974682467946,
+            "cv": 0.002398415644709733
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 4
+        },
+        {
+          "framework": "fastify",
+          "reqSec": {
+            "median": 35329.46,
+            "min": 35026.91,
+            "max": 35536,
+            "stddev": 189.35963174868976,
+            "cv": 0.0053689295267283325
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 5
+        },
+        {
+          "framework": "express",
+          "reqSec": {
+            "median": 10935.64,
+            "min": 10754.55,
+            "max": 11023.64,
+            "stddev": 90.09481170411546,
+            "cv": 0.008251152407480157
+          },
+          "p50": 8,
+          "p99": 13,
+          "p999": 14
+        },
+        {
+          "framework": "green-tea",
+          "reqSec": {
+            "median": 33374.55,
+            "min": 33092.37,
+            "max": 33568.73,
+            "stddev": 154.68541992056046,
+            "cv": 0.004639644133664113
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 5
+        },
+        {
+          "framework": "nestjs-express",
+          "reqSec": {
+            "median": 9605.46,
+            "min": 9484.73,
+            "max": 9652,
+            "stddev": 62.41935917646065,
+            "cv": 0.006518360010616271
+          },
+          "p50": 10,
+          "p99": 14,
+          "p999": 17
+        },
+        {
+          "framework": "nestjs-fastify",
+          "reqSec": {
+            "median": 32767.28,
+            "min": 32559.28,
+            "max": 32994.91,
+            "stddev": 150.4312969298629,
+            "cv": 0.004587519776661802
+          },
+          "p50": 3,
+          "p99": 3,
+          "p999": 4
+        }
+      ]
+    },
+    {
+      "title": "POST JSON + validation",
+      "name": "validate",
+      "rows": [
+        {
+          "framework": "raw-http",
+          "reqSec": {
+            "median": 34945.46,
+            "min": 34637.1,
+            "max": 35079.28,
+            "stddev": 147.87762107905314,
+            "cv": 0.004238372721839537
+          },
+          "p50": 2,
+          "p99": 3,
+          "p999": 5
+        },
+        {
+          "framework": "fastify",
+          "reqSec": {
+            "median": 28345.46,
+            "min": 28239.28,
+            "max": 28537.46,
+            "stddev": 104.51947619463081,
+            "cv": 0.0036825069822342044
+          },
+          "p50": 3,
+          "p99": 4,
+          "p999": 6
+        },
+        {
+          "framework": "express",
+          "reqSec": {
+            "median": 9019.28,
+            "min": 8984.91,
+            "max": 9084,
+            "stddev": 32.592512391652114,
+            "cv": 0.003611277084889395
+          },
+          "p50": 10,
+          "p99": 14,
+          "p999": 22
+        },
+        {
+          "framework": "green-tea",
+          "reqSec": {
+            "median": 24495.28,
+            "min": 24378.91,
+            "max": 24745.46,
+            "stddev": 131.18982628237575,
+            "cv": 0.005350572306127685
+          },
+          "p50": 4,
+          "p99": 5,
+          "p999": 7
+        },
+        {
+          "framework": "nestjs-express",
+          "reqSec": {
+            "median": 8107.1,
+            "min": 8077.82,
+            "max": 8165.64,
+            "stddev": 33.73639957079006,
+            "cv": 0.004157687523312779
+          },
+          "p50": 11,
+          "p99": 17,
+          "p999": 26
+        },
+        {
+          "framework": "nestjs-fastify",
+          "reqSec": {
+            "median": 24102.55,
+            "min": 23728.73,
+            "max": 24163.64,
+            "stddev": 190.77768416667587,
+            "cv": 0.007957219028998775
+          },
+          "p50": 4,
+          "p99": 6,
+          "p999": 7
+        }
+      ]
+    }
+  ],
+  "stepScaling": [
+    {
+      "path": "/steps/0",
+      "steps": 0,
+      "reqSec": 36423.28
+    },
+    {
+      "path": "/steps/3",
+      "steps": 3,
+      "reqSec": 32436.37
+    },
+    {
+      "path": "/steps/5",
+      "steps": 5,
+      "reqSec": 30549.1
+    }
+  ],
+  "secureCost": [
+    {
+      "label": "security:false (parity)",
+      "reqSec": 37598.55
+    },
+    {
+      "label": "security:true (default)",
+      "reqSec": 36507.64
+    }
+  ],
+  "runtimes": [
+    {
+      "runtime": "node",
+      "scenario": "JSON hello (overhead)",
+      "reqSec": 38119.28
+    },
+    {
+      "runtime": "node",
+      "scenario": "Route param",
+      "reqSec": 35335.28
+    },
+    {
+      "runtime": "node",
+      "scenario": "Pipeline (3 steps)",
+      "reqSec": 33776
+    },
+    {
+      "runtime": "node",
+      "scenario": "POST JSON + validation",
+      "reqSec": 24758.55
+    },
+    {
+      "runtime": "deno",
+      "scenario": "JSON hello (overhead)",
+      "reqSec": 61792
+    },
+    {
+      "runtime": "deno",
+      "scenario": "Route param",
+      "reqSec": 61918.55
+    },
+    {
+      "runtime": "deno",
+      "scenario": "Pipeline (3 steps)",
+      "reqSec": 59521.46
+    },
+    {
+      "runtime": "deno",
+      "scenario": "POST JSON + validation",
+      "reqSec": 38561.46
+    },
+    {
+      "runtime": "bun",
+      "scenario": "JSON hello (overhead)",
+      "reqSec": 54427.64
+    },
+    {
+      "runtime": "bun",
+      "scenario": "Route param",
+      "reqSec": 48443.64
+    },
+    {
+      "runtime": "bun",
+      "scenario": "Pipeline (3 steps)",
+      "reqSec": 44955.64
+    },
+    {
+      "runtime": "bun",
+      "scenario": "POST JSON + validation",
+      "reqSec": 35268.37
+    }
+  ]
+}
