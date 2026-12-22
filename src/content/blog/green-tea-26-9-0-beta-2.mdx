@@ -2,6 +2,7 @@
 title: "The release where I took my own advice"
 description: "Green Tea 26.9.0-beta.2 makes two breaking keyword changes to remove implicit ordering and corrects a README claim the benchmarks contradicted for two months."
 pubDate: 2026-09-23
+updatedDate: 2026-12-21
 author: "Diego Reséndez"
 tags: ["green-tea", "release", "runtimes", "benchmarks"]
 draft: false
@@ -103,6 +104,9 @@ came back: Green Tea sits behind Fastify on the JSON, routing and pipeline scena
 POST-plus-validation, and roughly 2.8× ahead of Express. That shape reproduced on two very different CPUs. How far
 behind did not — 2–8% on one machine, 7–15% on the other — which is why the README no longer quotes a percentage
 at all and points at the table instead.
+
+*Update, December 2026: the harness was still understating Fastify, so it is ahead on validation too, and by
+more. Green Tea measures 77–85% of Fastify with the harness fixed. [What happened](/blog/we-fixed-our-benchmark/).*
 
 There is a separate question a release has to answer, and comparing this week's numbers against a table from three
 weeks ago cannot answer it: *did these commits cost anything?* For that I run both trees on one box in one sitting,

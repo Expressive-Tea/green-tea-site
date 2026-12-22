@@ -3,11 +3,14 @@ title: "I benchmarked Green Tea honestly. The network humbled it."
 seoTitle: "Honest benchmarks over a real network"
 description: "Two machines and a real network challenged framework speed claims. The Green Tea benchmarks also exposed an O(n²) operation in my own code."
 pubDate: 2026-07-17
+updatedDate: 2026-12-21
 author: "Diego Reséndez"
 tags: ["green-tea", "benchmarks", "honesty"]
 ---
 
 Every framework's landing page has the same line: *mine is faster.* Usually there's a chart. Usually green bars, the author's framework on top.
+
+*Update, December 2026: the single-machine ranking below came from a harness that understated Fastify. With the harness fixed, Green Tea is at 77–85% of Fastify over loopback as well. [What happened](/blog/we-fixed-our-benchmark/).*
 
 I could show you that chart for Green Tea. On a single machine, over loopback, it sits at the top of the pack — ahead of Express, ahead of Fastify. It's true. It's also the least honest number I could put in front of you. So let me tell you what happens when you stop benchmarking against yourself.
 

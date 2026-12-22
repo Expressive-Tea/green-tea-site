@@ -1,0 +1,797 @@
+---
+import Base from '../layouts/Base.astro';
+// A copy of bench/results.json from the core repo, written by `npm run bench`. To update this page,
+// replace the file with the one from the run you want to show. Every number below is derived from it.
+import data from '../data/benchmarks.json';
+// Hand-written from the release gates in BENCHMARKS.md: those compare two versions, which no single run can.
+import history from '../data/benchmark-history.json';
+
+const title = 'Green Tea benchmarks — req/s against Express, Fastify and NestJS';
+const description =
+  'Reproducible Green Tea benchmarks: requests per second against raw Node http, Fastify, NestJS and Express, across Node, Deno and Bun, with every caveat on the page.';
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const signed = (n: number) => (n >= 0 ? '+' : '−') + Math.abs(n * 100).toFixed(1) + '%';
+const NAMES: Record<string, string> = {
+  'raw-http': 'raw Node http',
+  'green-tea': 'Green Tea',
+  fastify: 'Fastify',
+  express: 'Express',
+  'nestjs-fastify': 'NestJS on Fastify',
+  'nestjs-express': 'NestJS on Express',
+};
+/** "Pipeline (3 steps) (approximation)" → "Pipeline", for headings that have a tag of their own. */
+const short = (title: string) => title.split(' (')[0];
+const RUNTIMES: Record<string, string> = { node: 'Node', deno: 'Deno', bun: 'Bun' };
+
+const scenarios = data.scenarios.map((s) => {
+  const rows = [...s.rows].sort((a, b) => b.reqSec.median - a.reqSec.median);
+  const of = (name: string) => rows.find((r) => r.framework === name)!.reqSec.median;
+  const gt = of('green-tea');
+  return { ...s, rows, top: rows[0].reqSec.median, raw: of('raw-http'), gt, vsFastify: gt / of('fastify') - 1, vsExpress: gt / of('express') };
+});
+const hello = scenarios.find((s) => s.name === 'hello') ?? scenarios[0];
+
+const runtimeNames = [...new Set(data.runtimes.map((r) => r.runtime))];
+const runtimeRows = [...new Set(data.runtimes.map((r) => r.scenario))].map((scenario) => {
+  const cells = runtimeNames.map((runtime) => ({
+    runtime,
+    reqSec: data.runtimes.find((r) => r.runtime === runtime && r.scenario === scenario)?.reqSec,
+  }));
+  return { scenario, cells, top: Math.max(...cells.map((c) => c.reqSec ?? 0)) };
+});
+const nodeHello = runtimeRows[0].cells.find((c) => c.runtime === 'node')?.reqSec ?? 1;
+const fastestHello = runtimeRows[0].cells.reduce((a, b) => ((b.reqSec ?? 0) > (a.reqSec ?? 0) ? b : a));
+
+const parity = data.secureCost.find((c) => c.label.startsWith('security:false'))!.reqSec;
+const secured = data.secureCost.find((c) => c.label.startsWith('security:true'))!.reqSec;
+
+const behind = scenarios.filter((s) => s.vsFastify < 0);
+const stats = [
+  { value: Math.round((hello.gt / hello.raw) * 100) + '%', label: 'of raw Node http on a JSON route, with a dependency graph behind it' },
+  { value: hello.vsExpress.toFixed(1) + '×', label: 'Express’s throughput on the same route' },
+  { value: ((fastestHello.reqSec ?? 0) / nodeHello).toFixed(1) + '×', label: 'more on ' + RUNTIMES[fastestHello.runtime] + ' than on Node, same code and same bundle' },
+  { value: signed(secured / parity - 1), label: 'what secure-by-default headers cost' },
+];
+
+const { env, config } = data;
+// The harness reports os.totalmem() in decimal GB: what the kernel can use, not what is installed.
+// 67 GB usable is a 64 GB machine, so round the binary size to the nearest power of two.
+const usableGb = parseFloat(env.ram);
+const ramGb = Number.isFinite(usableGb) ? 2 ** Math.round(Math.log2(usableGb / 1.073741824)) : undefined;
+const ratioKeys = ['hello', 'param', 'pipeline', 'validate'];
+const ratioTitles: Record<string, string> = { hello: 'JSON hello', param: 'Route param', pipeline: 'Pipeline', validate: 'POST + validation' };
+const repo = 'https://github.com/Expressive-Tea/green-tea';
+const runCommands = ['git clone ' + repo, 'cd green-tea', 'npm ci', 'npm run bench'].join('\n');
+const benchmarksMd = `${repo}/blob/develop/BENCHMARKS.md`;
+---
+
+<Base title={title} description={description}>
+  <section class="bench-hero">
+    <div class="wrap bench-hero__inner">
+      <p class="kicker">Benchmarks</p>
+      <h1>Fast where it counts.<br />Honest about the rest.</h1>
+      <p class="bench-hero__lede">
+        Green Tea resolves a validated dependency graph for every route and still serves three quarters of what raw
+        Node http does: ahead of NestJS, three times Express. Fastify is faster, and the table says by how much. Every
+        number on this page comes from a harness you can run.
+      </p>
+      <div class="btn-row bench-hero__ctas">
+        <a class="btn btn--primary" href="#run-it">Run it yourself</a>
+        <a class="btn btn--ghost" href={benchmarksMd} target="_blank" rel="noopener noreferrer">Read BENCHMARKS.md</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench-stats-section">
+    <div class="wrap">
+      <ul class="bench-stats">
+        {
+          stats.map((s) => (
+            <li class="bench-stat">
+              <span class="bench-stat__value">{s.value}</span>
+              <span class="bench-stat__label">{s.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="bench-versus" aria-label="Green Tea against Fastify, per scenario">
+        <p class="bench-versus__title">Against Fastify, scenario by scenario</p>
+        <ul>
+          {
+            scenarios.map((s) => (
+              <li class={s.vsFastify >= 0 ? 'is-ahead' : 'is-behind'}>
+                <span class="bench-versus__delta">{signed(s.vsFastify)}</span>
+                <span class="bench-versus__name">{short(s.title)}</span>
+              </li>
+            ))
+          }
+        </ul>
+        {
+          behind.length > 0 && (
+            <p class="bench-versus__note">
+              Fastify is ahead on {behind.length === scenarios.length ? 'every scenario' : behind.map((s) => short(s.title)).join(', ')} in this run.
+              We publish those rows anyway: a benchmark that only shows wins is an advert.
+            </p>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section--panel">
+    <div class="wrap">
+      <div class="bench-head">
+        <h2>Requests per second, framework by framework</h2>
+        <p>
+          The same small app in each framework, on one machine over loopback. Read the ratios, not the absolute numbers.
+        </p>
+      </div>
+
+      <div class="bench-grid">
+        {
+          scenarios.map((s) => (
+            <article class="bench-card">
+              <header class="bench-card__head">
+                <h3>{short(s.title)}</h3>
+                {s.approximation && <span class="bench-tag" title="Not every framework has an exact equivalent of this route">approximation</span>}
+              </header>
+              <ol class="bench-bars">
+                {s.rows.map((r) => (
+                  <li class={r.framework === 'green-tea' ? 'is-gt' : r.framework === 'raw-http' ? 'is-raw' : undefined}>
+                    <span class="bench-bars__name">{NAMES[r.framework] ?? r.framework}</span>
+                    <span class="bench-bars__track" aria-hidden="true">
+                      <span class="bench-bars__fill" style={`width: ${(r.reqSec.median / s.top) * 100}%`} />
+                    </span>
+                    <span class="bench-bars__value">
+                      {fmt(r.reqSec.median)}
+                      <small>{Math.round((r.reqSec.median / s.raw) * 100)}%</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p class="bench-card__foot">req/s, median of {config.runs} runs · % of raw Node http · p99 for Green Tea: {s.rows.find((r) => r.framework === 'green-tea')!.p99} ms</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="bench-head">
+        <p class="kicker">Portability</p>
+        <h2>One app, three runtimes</h2>
+        <p>The same Green Tea app and the same built bundle, served by each runtime's own server. Compare across a row.</p>
+      </div>
+
+      <div class="bench-runtimes">
+        {
+          runtimeRows.map((row) => (
+            <article class="bench-card">
+              <h3>{short(row.scenario)}</h3>
+              <ol class="bench-bars">
+                {row.cells.map((c) => (
+                  <li class={c.reqSec === row.top ? 'is-gt' : undefined}>
+                    <span class="bench-bars__name">{RUNTIMES[c.runtime] ?? c.runtime}</span>
+                    <span class="bench-bars__track" aria-hidden="true">
+                      <span class="bench-bars__fill" style={`width: ${((c.reqSec ?? 0) / row.top) * 100}%`} />
+                    </span>
+                    <span class="bench-bars__value">{c.reqSec === undefined ? '—' : fmt(c.reqSec)}</span>
+                  </li>
+                ))}
+              </ol>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap bench-why">
+      <div class="bench-head">
+        <p class="kicker">Honest by design</p>
+        <h2>We would rather look slower than be wrong</h2>
+        <p>
+          A benchmark page is easy to make flattering. Pick the route you win on, measure on the machine that helps you,
+          drop the runs that disagree. We do the opposite, and this is how.
+        </p>
+      </div>
+
+      <div class="bench-why__grid">
+        <article>
+          <h3>What “one machine, loopback” means</h3>
+          <p>
+            The server and the load generator (autocannon) run on the same computer, and requests never touch a network
+            card: they go from one process to another through the operating system's loopback interface. There is no
+            latency, no bandwidth limit and no packet loss, and the load generator competes with the server for the same
+            CPU cores.
+          </p>
+          <p>
+            So the absolute numbers are higher than anything you will see in production, and the gaps between frameworks
+            are not the gaps you would see behind a real network. When we moved the load generator to a second machine,
+            every framework slowed down and the field reshuffled:{' '}
+            <a href="/blog/honest-benchmarks/">the two-machine run</a>.
+          </p>
+        </article>
+
+        <article>
+          <h3>Why we measure this way anyway</h3>
+          <p>
+            Because anyone can repeat it. One machine and four commands reproduce every number on this page, and every
+            framework runs under exactly the same conditions as the others. That makes the <strong>ratios</strong>{' '}
+            between frameworks meaningful, even where the absolute req/s are not.
+          </p>
+          <p>
+            Each figure is a median of {config.runs} rounds. Every round boots each framework fresh and alternates the
+            order, so no framework gets a lucky boot or a quiet minute to itself. Every release comparison comes with an
+            A/A run, so we know how much the same code moves between two runs on the same box.
+          </p>
+        </article>
+
+        <article>
+          <h3>What we refuse to do</h3>
+          <ul class="bench-list">
+            <li>Hide a scenario we lose. Fastify is ahead on all four, and all four are here.</li>
+            <li>Keep a run because it flatters us. Two laptop runs that showed Green Tea overtaking Fastify were thrown away: a busy desktop session was skewing them.</li>
+            <li>Keep a number after we find our own tool was wrong. In December our harness misread Fastify; we fixed it and withdrew what it had measured.</li>
+            <li>Quote a percentage without the hardware, date and commit it was measured on.</li>
+            <li>Call a difference real when it sits inside the noise.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--panel">
+    <div class="wrap">
+      <div class="bench-head">
+        <p class="kicker">History</p>
+        <h2>Every release, measured against the last one</h2>
+        <p>
+          Before a release, the candidate runs against the previous version on Node, Deno and Bun. A regression that stands
+          out from the noise is fixed or written down with its cause. These are the results so far.
+        </p>
+      </div>
+
+      <div class="bench-ratio">
+        <h3>Share of raw Node http, release by release</h3>
+        <div class="bench-scroll" role="region" aria-label="Share of raw Node http by release" tabindex="0">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th scope="col">Release</th>
+                {ratioKeys.map((k) => <th scope="col" class="num">{ratioTitles[k]}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {
+                history.ratios.points.map((p) => (
+                  <>
+                    <tr class="is-gt">
+                      <th scope="row">Green Tea · {p.label}</th>
+                      {ratioKeys.map((k) => <td class="num">{(p.greenTea as Record<string, number>)[k].toFixed(1)}%</td>)}
+                    </tr>
+                    <tr>
+                      <th scope="row">Fastify · same run</th>
+                      {ratioKeys.map((k) => <td class="num">{(p.fastify as Record<string, number>)[k].toFixed(1)}%</td>)}
+                    </tr>
+                  </>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="bench-ratio__note">
+          The share of raw Node http is the only number that survives a change of hardware or load, so it is the one to compare
+          over time. Before rc.3 the harness ran every server through <code>tsx</code>, which put Fastify in a slow mode on most
+          boots, so its older rows understate it. They stay here as the record. Green Tea's own share barely moved under
+          either harness.{' '}
+          <a href="/blog/we-fixed-our-benchmark/">What happened</a>.
+        </p>
+      </div>
+
+      <ol class="bench-timeline">
+        {
+          history.entries.map((e) => (
+            <li class={e.status === 'running' ? 'is-running' : undefined}>
+              <div class="bench-timeline__meta">
+                <span class="bench-timeline__date">{e.date}</span>
+                <span class="bench-timeline__release">{e.release}</span>
+                {e.status === 'running' && <span class="bench-tag">measuring now</span>}
+              </div>
+              <h3>{e.headline}</h3>
+              <p>
+                {e.body}
+                {e.link && (
+                  <>
+                    {' '}
+                    <a href={e.link}>Read the post →</a>
+                  </>
+                )}
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="bench-timeline__more">
+        Every table, every A/A run and every bisect is in <a href={benchmarksMd} target="_blank" rel="noopener noreferrer">BENCHMARKS.md</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="section--panel">
+    <div class="wrap bench-honest">
+      <div>
+        <p class="kicker">Read this before quoting a number</p>
+        <h2>The fine print</h2>
+        <ul class="bench-list">
+          <li>
+            <strong>Parity, not defaults.</strong> Green Tea runs with <code>security: false</code> in the framework tables so its
+            headers match the others. Its defaults cost {signed(secured / parity - 1)} ({fmt(parity)} → {fmt(secured)} req/s).
+          </li>
+          <li>
+            <strong>Same work everywhere.</strong> Every framework serializes with <code>JSON.stringify</code> and runs the same
+            manual validation. Fastify's serializer fast path and Nest's <code>ValidationPipe</code> are not used.
+          </li>
+          <li>
+            <strong>NestJS runs on an adapter.</strong> Compare NestJS on Fastify with Fastify, and NestJS on Express with Express.
+          </li>
+        </ul>
+        <p class="bench-env">
+          {env.date} · core <code>{env.commit}</code> · {env.cpu} · {ramGb ? ramGb + ' GB' : env.ram} RAM · Node {env.node} · autocannon,{' '}
+          {config.conns} connections, {config.duration} s per run, median of {config.runs} interleaved rounds on a fresh server, {config.warmup} warm-up each
+        </p>
+      </div>
+
+      <div id="run-it">
+        <p class="kicker">Don't trust us</p>
+        <h2>Run it on your hardware</h2>
+        <pre><code>{runCommands}</code></pre>
+        <p>
+          It writes the tables to <code>BENCHMARKS.md</code> on your machine. If your numbers disagree with ours, we want to know:{' '}
+          <a href={`${repo}/issues`} target="_blank" rel="noopener noreferrer">open an issue</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .bench-why__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 2rem;
+  }
+
+  .bench-why__grid h3 {
+    font-size: 1.15rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .bench-why__grid p,
+  .bench-why__grid li {
+    color: var(--dim);
+  }
+
+  .bench-why__grid strong {
+    color: var(--ink);
+  }
+
+  .bench-ratio {
+    max-width: 820px;
+    margin: 0 auto 3rem;
+  }
+
+  .bench-ratio h3 {
+    font-size: 1.1rem;
+  }
+
+  .bench-ratio__note {
+    color: var(--dim);
+    font-size: 0.88rem;
+    margin-top: 0.75rem;
+  }
+
+  .bench-scroll {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(139, 148, 158, 0.18);
+  }
+
+  .bench-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  .bench-table th,
+  .bench-table td {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(139, 148, 158, 0.12);
+  }
+
+  .bench-table thead th {
+    color: var(--dim);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .bench-table tbody th {
+    font-weight: 500;
+  }
+
+  .bench-table td {
+    color: var(--dim);
+  }
+
+  .bench-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bench-table .is-gt th,
+  .bench-table .is-gt td {
+    color: var(--matcha);
+    font-weight: 600;
+  }
+
+  .bench-timeline {
+    list-style: none;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 0 0 1.5rem;
+    border-left: 2px solid rgba(139, 148, 158, 0.2);
+  }
+
+  .bench-timeline li {
+    position: relative;
+    padding: 0 0 2rem;
+  }
+
+  .bench-timeline li::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.5rem - 6px);
+    top: 0.35rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--matcha);
+  }
+
+  .bench-timeline li.is-running::before {
+    background: var(--violet);
+  }
+
+  .bench-timeline__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--dim);
+  }
+
+  .bench-timeline__release {
+    color: var(--matcha);
+    font-weight: 600;
+  }
+
+  .bench-timeline h3 {
+    font-size: 1.1rem;
+    margin: 0.35rem 0 0.4rem;
+  }
+
+  .bench-timeline p {
+    color: var(--dim);
+    margin: 0;
+  }
+
+  .bench-timeline__more {
+    max-width: 820px;
+    margin: 0 auto;
+    color: var(--dim);
+  }
+
+  .bench-hero {
+    padding-block: clamp(3.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .bench-hero__inner {
+    max-width: 62ch;
+    text-align: center;
+  }
+
+  .bench-hero h1 {
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    line-height: 1.1;
+    margin: 0 0 1.25rem;
+  }
+
+  .bench-hero__lede {
+    color: var(--dim);
+    font-size: 1.15rem;
+    margin: 0 auto 2rem;
+  }
+
+  .bench-hero__ctas {
+    justify-content: center;
+  }
+
+  .bench-stats-section {
+    padding-top: 1rem;
+  }
+
+  .bench-stats {
+    list-style: none;
+    margin: 0 0 2.5rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .bench-stat {
+    background: var(--panel);
+    border: 1px solid rgba(139, 148, 158, 0.18);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .bench-stat__value {
+    font-family: var(--font-heading);
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--matcha);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bench-stat__label {
+    color: var(--dim);
+    font-size: 0.95rem;
+  }
+
+  .bench-versus {
+    border: 1px solid rgba(139, 148, 158, 0.18);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .bench-versus__title {
+    margin: 0 0 0.9rem;
+    font-weight: 600;
+  }
+
+  .bench-versus ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .bench-versus li {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.45rem 0.95rem;
+    background: rgba(139, 148, 158, 0.1);
+  }
+
+  .bench-versus .is-ahead {
+    background: rgba(95, 184, 138, 0.14);
+  }
+
+  .bench-versus__delta {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-ahead .bench-versus__delta {
+    color: var(--matcha);
+  }
+
+  .is-behind .bench-versus__delta {
+    color: var(--ink);
+  }
+
+  .bench-versus__name {
+    color: var(--dim);
+    font-size: 0.9rem;
+  }
+
+  .bench-versus__note {
+    margin: 0.9rem 0 0;
+    color: var(--dim);
+    font-size: 0.9rem;
+  }
+
+  .bench-head {
+    max-width: 62ch;
+    margin: 0 auto 2.5rem;
+    text-align: center;
+  }
+
+  .bench-head p:not(.kicker) {
+    color: var(--dim);
+    font-size: 1.05rem;
+  }
+
+  .bench-grid,
+  .bench-runtimes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+    gap: 1.25rem;
+  }
+
+  .bench-card {
+    background: var(--base);
+    border: 1px solid rgba(139, 148, 158, 0.18);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem 1.1rem;
+  }
+
+  .bench-runtimes .bench-card {
+    background: var(--panel);
+  }
+
+  .bench-card h3 {
+    font-size: 1.1rem;
+    margin: 0 0 1rem;
+  }
+
+  .bench-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .bench-tag {
+    font-size: 0.72rem;
+    color: var(--dim);
+    border: 1px solid rgba(139, 148, 158, 0.3);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    white-space: nowrap;
+  }
+
+  .bench-bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .bench-bars li {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr 6.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--dim);
+  }
+
+  .bench-bars__track {
+    height: 0.6rem;
+    border-radius: 999px;
+    background: rgba(139, 148, 158, 0.1);
+    overflow: hidden;
+  }
+
+  .bench-bars__fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: rgba(139, 148, 158, 0.45);
+  }
+
+  .bench-bars__value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .bench-bars__value small {
+    display: inline-block;
+    min-width: 2.6rem;
+    margin-left: 0.4rem;
+    color: var(--dim);
+    opacity: 0.8;
+  }
+
+  .bench-bars .is-raw .bench-bars__fill {
+    background: rgba(139, 148, 158, 0.25);
+  }
+
+  .bench-bars .is-gt {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .bench-bars .is-gt .bench-bars__fill {
+    background: linear-gradient(90deg, var(--matcha-deep), var(--matcha));
+  }
+
+  .bench-card__foot {
+    margin: 1rem 0 0;
+    font-size: 0.78rem;
+    color: var(--dim);
+  }
+
+  .bench-honest {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 3rem;
+  }
+
+  .bench-honest h2 {
+    margin-top: 0;
+  }
+
+  .bench-list {
+    padding-left: 1.1rem;
+    color: var(--dim);
+  }
+
+  .bench-list li {
+    margin-bottom: 0.9rem;
+  }
+
+  .bench-list strong {
+    color: var(--ink);
+  }
+
+  .bench-honest code {
+    background: var(--base);
+    border-radius: 4px;
+    padding: 0.15em 0.4em;
+    font-size: 0.88em;
+  }
+
+  .bench-honest pre {
+    background: var(--base);
+    border: 1px solid rgba(139, 148, 158, 0.18);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    overflow-x: auto;
+  }
+
+  .bench-honest pre code {
+    background: none;
+    padding: 0;
+    color: var(--matcha);
+  }
+
+  .bench-honest p {
+    color: var(--dim);
+  }
+
+  .bench-env {
+    font-size: 0.82rem;
+  }
+
+  @media (max-width: 40rem) {
+    .bench-bars li {
+      grid-template-columns: 7rem 1fr 5.5rem;
+      font-size: 0.82rem;
+    }
+
+    .bench-bars__value small {
+      display: none;
+    }
+  }
+</style>
