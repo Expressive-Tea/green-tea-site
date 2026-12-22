@@ -1,0 +1,49 @@
+---
+title: "26.11.0-rc.3: a faster step runner, two fixes, and the mesh grows up"
+seoTitle: "Green Tea 26.11.0-rc.3 release notes"
+description: "26.11.0-rc.3 changes no stable API. Synchronous steps skip a microtask, multipart accepts quoted boundaries, Bun streams send their head at once, and the experimental mesh gets pools, mTLS and cancellation."
+pubDate: 2026-12-22
+author: "Diego Reséndez"
+tags: ["green-tea", "release", "performance", "mesh"]
+---
+
+`26.11.0-rc.3` is out on npm and JSR. The API freeze holds: no stable export was added, removed or
+changed. Upgrade:
+
+```bash
+npm install @green-tea/core@26.11.0-rc.3
+```
+
+On Deno, `jsr:@green-tea/core@26.11.0-rc.3`. The official plugins accept any core from
+`^26.11.0-rc.2`, so they work with it as they are.
+
+## In core
+
+- **A synchronous step no longer costs a microtask.** The step runner awaited every step's result,
+  even a plain object. It now awaits only a promise. Order and error handling are unchanged. With
+  five steps, a request now spends 7.7% of its time in them, down from 16.6%;
+  [the benchmark post](/blog/we-fixed-our-benchmark/) shows how much of that was our own bench.
+- **Multipart accepts a quoted boundary that holds a separator**, such as
+  `boundary="quoted:boundary"`. It answered `400` on every runtime. The
+  [the-benchmarker](https://github.com/the-benchmarker/web-frameworks) contract found it.
+- **On Bun, an idle SSE or NDJSON stream sends its head at once.** Bun holds the head until the body
+  has bytes, so `serveBun` now opens each stream with a blank line, which both framings ignore.
+
+## In the mesh
+
+The mesh is still `@experimental` and outside the freeze. This release gives it most of what a
+deployment needs:
+
+- **Pools**: one logical teapot served by several members, with DNS discovery,
+  `round-robin` or `least-inflight`, a retry for reads, and `reconcile` for rolling deploys.
+- **Identity and transport**: a secret per teacup with zero-downtime rotation, and mutual TLS on the
+  link.
+- **Failure handling**: cancellation across the hop, a per-peer cap on concurrent calls, parallel
+  connections at boot, and a token whose teapot is away answers `503` until it comes back.
+- **Seeing it**: `mesh:rpc` latency events and a dev status page at `/__mesh__/status`.
+
+One cost, measured on the release gate: mesh RPC on Deno is about 6% slower than in rc.2, from
+cancellation and streaming. Node and Bun are within noise. Peers must run the same core version.
+
+[What's new](/docs/whats-new/) has the upgrade table, and the
+[CHANGELOG](https://github.com/Expressive-Tea/green-tea/blob/main/CHANGELOG.md) has every change.
