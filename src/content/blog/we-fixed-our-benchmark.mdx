@@ -45,20 +45,33 @@ minute on the box, is spread across every framework and no longer lands on just 
 ## The corrected numbers
 
 The table shows each framework's share of raw Node `http`. It is one box over loopback, the
-median of five rounds, with a coefficient of variation of at most 4.1%:
+median of five rounds, with a coefficient of variation of at most 2%:
 
 | Scenario | Fastify | Green Tea | NestJS on Fastify | Express |
 | --- | --- | --- | --- | --- |
-| JSON hello | 93% | 76% | 69% | 23% |
-| Route param | 93% | 72% | 67% | 23% |
-| Pipeline (3 steps) | 93% | 69% | 60% | 23% |
-| POST + validation | 88% | 75% | 66% | 26% |
+| JSON hello | 95% | 77% | 71% | 24% |
+| Route param | 93% | 71% | 68% | 23% |
+| Pipeline (3 steps) | 94% | 76% | 61% | 24% |
+| POST + validation | 90% | 77% | 67% | 26% |
 
-Green Tea serves **74–85% of Fastify's throughput**. That puts it 7–15% ahead of NestJS on Fastify,
+Green Tea serves **77–85% of Fastify's throughput**. That puts it 5–24% ahead of NestJS on Fastify,
 and at about three times Express. Two earlier claims came from the old harness, and we have
 withdrawn them: that Green Tea was ahead of Fastify on a plain JSON route, and that Fastify had got
 faster at validation. The [two-machine run from July](/blog/honest-benchmarks/) had Green Tea at 83%
 of Fastify over a real network. That is the same picture this run shows.
+
+## One more thing the profile found
+
+With the harness fixed, pipelines were still the furthest behind raw `http`. A CPU profile showed
+where the time went. Most of it was in the bench server's own steps, written as a factory that
+returned `{ [`s${n}`]: n }`. That builds the key on every request and sends five object shapes
+through one site in the code, which V8 handles slowly. Apps write `return { user }`, so the bench
+now writes its steps the same way. The rest was Green Tea's: the step runner awaited every step,
+even one that returns its object directly, and paid a microtask for it. Now it awaits only what is
+awaitable.
+
+Together, the two changes cut what five steps cost from 16.6% of a request to 7.7%. A pipeline now
+runs at 76% of raw `http`, close to a plain route.
 
 ## Why the regression gate still holds
 

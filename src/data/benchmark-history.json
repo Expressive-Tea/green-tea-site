@@ -35,19 +35,19 @@
         }
       },
       {
-        "label": "rc.3 (67d2d49)",
-        "date": "2026-12-21",
+        "label": "rc.3 (f0ab908)",
+        "date": "2026-12-22",
         "greenTea": {
-          "hello": 76.4,
-          "param": 71.8,
-          "pipeline": 68.9,
-          "validate": 74.5
+          "hello": 76.7,
+          "param": 71.3,
+          "pipeline": 76.2,
+          "validate": 76.6
         },
         "fastify": {
-          "hello": 93,
-          "param": 92.7,
-          "pipeline": 93.2,
-          "validate": 88
+          "hello": 95.1,
+          "param": 92.9,
+          "pipeline": 94,
+          "validate": 89.9
         }
       }
     ]
@@ -57,7 +57,7 @@
       "date": "2026-12-21",
       "release": "RC.2 → RC.3",
       "headline": "Flat on every runtime except mesh on Deno, and a fix to our own harness",
-      "body": "Nineteen cases on Node, Deno and Bun stayed within noise, and so did boot time and streaming. Mesh calls on Deno are 5.7% slower, from the cancellation work in 51a21af; a fix took back a third of it, and mesh is still experimental. The same run showed Fastify at 106% of raw http. The cause was our harness, not Fastify: run through tsx, Fastify booted slow most of the time. Servers now run as plain JavaScript in interleaved rounds, and Green Tea measures 74–85% of Fastify.",
+      "body": "Nineteen cases on Node, Deno and Bun stayed within noise, and so did boot time and streaming. Mesh calls on Deno are 5.7% slower, from the cancellation work in 51a21af; a fix took back a third of it, and mesh is still experimental. The same run showed Fastify at 106% of raw http. The cause was our harness, not Fastify: run through tsx, Fastify booted slow most of the time. Servers now run as plain JavaScript in interleaved rounds, and Green Tea measures 77–85% of Fastify. A profile of the step routes then found most of their cost in the bench server’s own step code; with that fixed, and Green Tea no longer awaiting a synchronous step, a 3-step pipeline went from 69% to 76% of raw http.",
       "link": "/blog/we-fixed-our-benchmark/"
     },
     {
