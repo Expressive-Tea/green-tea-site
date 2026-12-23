@@ -1,11 +1,11 @@
 ---
 // The way into the plugin listing, which is its own build under /plugins (green-tea-marketplace).
 // The descriptions are each package's own, as the listing shows them. When a plugin is added
-// there, it does not appear here: this is a sample, and the listing is the index.
+// there, it does not appear here: this is a sample, one of each kind, and the listing is the index.
 const plugins = [
-  { name: '@green-tea/jwt', slug: 'jwt', body: 'Loads JWT signing keys at boot and publishes a sign/verify registry into the graph.' },
-  { name: '@green-tea/metrics', slug: 'metrics', body: "Counts Green Tea's lifecycle events and renders them in the Prometheus text format." },
-  { name: '@green-tea/rate-limit', slug: 'rate-limit', body: 'A per-request rate limiter with a branded 429 and a swept in-memory store.' },
+  { name: '@green-tea/env', slug: 'env', kind: 'provider', body: 'Validates the environment with a Standard Schema at boot and publishes it typed.' },
+  { name: '@green-tea/idempotency', slug: 'idempotency', kind: 'step', body: 'The Idempotency-Key header: a retried write returns the first result instead of running twice.' },
+  { name: '@green-tea/otel', slug: 'otel', kind: 'plugin', body: "Turns Green Tea's lifecycle events into OpenTelemetry spans, joined to the caller's trace." },
 ];
 ---
 
@@ -13,11 +13,11 @@ const plugins = [
   <div class="wrap">
     <div class="plugins__head">
       <p class="kicker">Plugins</p>
-      <h2>Extend it with plugins.</h2>
+      <h2>Plugins, providers and steps.</h2>
       <p class="plugins__lede">
-        A plugin is one object, <code>&#123; name, mount &#125;</code>, that adds providers and steps to your graph.
-        There are three official ones so far. Each has a page with its README, its versions and the runtimes it
-        supports, and yours can sit next to them.
+        Seven official packages in three kinds. A plugin goes in <code>createApp</code>; a provider or a step is a
+        base class you extend and decorate yourself, so you can override anything it does. Each has a page with its
+        README, its versions and the runtimes it supports, and yours can sit next to them.
       </p>
     </div>
 
@@ -26,6 +26,7 @@ const plugins = [
         plugins.map((plugin) => (
           <li class="plugins__card">
             <a href={`/plugins/${plugin.slug}/`}>
+              <span class="plugins__kind">{plugin.kind}</span>
               <h3>{plugin.name}</h3>
               <p>{plugin.body}</p>
             </a>
@@ -35,7 +36,7 @@ const plugins = [
     </ul>
 
     <div class="btn-row plugins__ctas">
-      <a class="btn btn--primary" href="/plugins/">Browse plugins</a>
+      <a class="btn btn--primary" href="/plugins/">Browse packages</a>
       <a class="btn btn--ghost" href="/plugins/#contribute">List yours</a>
     </div>
   </div>
@@ -81,6 +82,19 @@ const plugins = [
   .plugins__card a:hover,
   .plugins__card a:focus-visible {
     border-color: var(--matcha);
+  }
+
+  .plugins__kind {
+    display: inline-block;
+    margin-bottom: 0.75em;
+    padding: 2px 10px;
+    border: 1px solid color-mix(in srgb, var(--matcha) 40%, transparent);
+    border-radius: 999px;
+    color: var(--matcha);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   .plugins__card h3 {
