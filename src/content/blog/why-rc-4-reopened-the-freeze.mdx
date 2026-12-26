@@ -1,0 +1,99 @@
+---
+title: "Why we reopened the API freeze for rc.4"
+seoTitle: "Green Tea 26.11.0-rc.4: why steps now run in parallel"
+description: "26.11.0-rc.4 runs steps that do not need each other at the same time, and adds guard: true. It is a breaking change after the freeze. Here is why we made it before stable, what it can break, and what we measured."
+pubDate: 2026-12-26
+author: "Diego Reséndez"
+tags: ["green-tea", "release", "performance", "stability"]
+---
+
+At RC.1 we froze the API and said that releases up to stable would be fixes only. `26.11.0-rc.4`
+breaks that rule once, on purpose. It changes when steps run, and it can change how an existing app
+behaves.
+
+```bash
+npm install @green-tea/core@26.11.0-rc.4
+```
+
+On Deno, `jsr:@green-tea/core@26.11.0-rc.4`.
+
+## The problem
+
+In Green Tea a step declares what it `needs` and what it `provides`, and the framework works out the
+order. Yet at request time we ran the steps one by one. Three steps that each waited 5 ms for a
+different service cost the request 15 ms, even though the graph already knew that none of them needed
+the others.
+
+In rc.4 a step starts as soon as the steps in its `needs` are done, over HTTP, WebSocket and mesh.
+Those three steps now cost about 5 ms.
+
+## Why not after stable
+
+We had planned exactly that. The issue for this idea said "not before stable" until this week.
+
+What changed our mind was the stability policy. After stable, only the first release of a year may
+break. Running one by one had a side effect that apps could rely on: a step listed after `auth` never
+started if `auth` threw, even when it did not declare that it needed `auth`. If stable shipped like
+that, the order of a list would become part of the promise, and we could not change the default
+until January 2028.
+
+We also looked at making it opt-in. That would leave two execution models to document and test, and
+the default would be the one that ignores what the graph says. We chose to break it now, while Green
+Tea is still a release candidate, and to give the change its own candidate so it can be tested before
+stable.
+
+## Guards
+
+Some steps should stop everything else. Authentication is the usual one: you do not want to query
+orders for a request that is about to get a `401`. That intent used to be hidden in the order of the
+list. Now you say it:
+
+```typescript
+@Step({ provides: 'user', needs: ['req'], guard: true })
+class Authenticate {
+  run({ req }: { req: { headers: Record<string, string | undefined> } }) {
+    if (!req.headers.authorization) throw new Unauthorized();
+    return { user: { id: 'u1' } };
+  }
+}
+```
+
+On every route that runs a guard, no other step starts until it passes, except the steps the guard
+itself needs. Its place in the list does not matter.
+
+## What to check in your app
+
+- **An auth step that protects others by being listed first.** Mark it `guard: true`, or add its
+  token to the `needs` of the steps it protects. Check this one first: without it, those steps can
+  start before the request is rejected.
+- **A step that reads a key it does not declare.** Add the key to `needs`, or it may run before the
+  key exists.
+- **A step that returns extra keys.** A step that can overlap another adds only what it `provides`.
+- **A step that fails.** The steps already running are not cancelled. Their results are dropped.
+
+## What we measured
+
+Requests per second against the code just before the change, on a Linux x64 server and an Apple
+silicon Mac:
+
+| Case | Node | Deno | Bun |
+| --- | --- | --- | --- |
+| 3 independent steps, 5 ms each | +163% / +183% | +165% / +190% | +197% / +195% |
+| 3 remote mesh steps, 5 ms each | +118% / +229% | +132% / +177% | +132% / +330% |
+
+These are routes made for this change, so read them as the best case. A route with one step, or with
+steps that need each other, gains nothing. Three async steps that wait for nothing may cost 1–3% more.
+The table was measured before the last fixes. We then ran the final code against rc.3 on 17 existing
+cases, and it moved between −1.7% and +5.5%, where rc.3 against itself moved between −2.4% and +3.3%.
+We did not measure WebSocket throughput, or latency when the mesh queue is full.
+
+## What comes next
+
+We expect rc.4 to be the last candidate. We are aiming for the first stable release in January, if
+rc.4 holds up, and only fixes go in until then. If your app has an auth step and a few others beside
+it, that is the app we would most like to hear about: please try it and
+[open an issue](https://github.com/Expressive-Tea/green-tea/issues) if something behaves differently.
+
+[What's new](/docs/whats-new/) has the upgrade table, and the
+[CHANGELOG](https://github.com/Expressive-Tea/green-tea/blob/main/CHANGELOG.md) has every change,
+including the mesh moving from alpha to beta.

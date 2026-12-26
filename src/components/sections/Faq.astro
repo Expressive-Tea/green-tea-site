@@ -4,7 +4,7 @@
 const items = [
   {
     q: 'Is Green Tea ready for production?',
-    a: `It's a release candidate: the API is frozen, and until stable every release is a fix. It fits greenfield services, internal tools, and side projects where you own the deploy. If you need a decade of third-party middleware today, stay on Express for now.`,
+    a: `It's a release candidate: the API is frozen, and until stable releases are fixes only, with one deliberate exception, RC.4. It fits greenfield services, internal tools, and side projects where you own the deploy. If you need a decade of third-party middleware today, stay on Express for now.`,
   },
   {
     q: 'Can I drop it into my existing Express app?',
@@ -20,11 +20,11 @@ const items = [
   },
   {
     q: 'Is mesh (multi-service) ready to use?',
-    a: `Not yet. Mesh is alpha, gated behind an explicit opt-in, and outside the API freeze, so it may change in any release. What does not change is everything around it: mesh adapts to the stable API rather than altering it, so an app that does not use mesh is never affected by a mesh release. Build on the single-service core for now, and treat mesh as a preview, not a foundation.`,
+    a: `Not yet. Mesh is beta, gated behind an explicit opt-in, and outside the API freeze, so it may change in any release. What does not change is everything around it: mesh adapts to the stable API rather than altering it, so an app that does not use mesh is never affected by a mesh release. Build on the single-service core for now, and treat mesh as a preview, not a foundation.`,
   },
   {
     q: 'What does the API freeze promise?',
-    a: `From RC.1 to the stable release, nothing in the public API is added, removed or renamed — releases are fixes only, and every API change would have to show up as a diff to the committed API report, which CI checks. After stable, only the first release of a year can break: a release within a year never removes or breaks a public API, so the ^ range npm writes for you is safe to take. Nothing is removed without being deprecated first: at least two monthly releases of notice, a @deprecated tag naming the replacement, and a single warning in your logger, and then it goes only in the next first release of a year. Mesh is experimental and outside the promise.`,
+    a: `From RC.1 to the stable release, nothing in the public API is added, removed or renamed — releases are fixes only. We reopened it once, on purpose, for RC.4: steps that do not need each other now run at the same time. The changelog lists that under Breaking, and every API change has to show up as a diff to the committed API report, which CI checks. After stable, only the first release of a year can break: a release within a year never removes or breaks a public API, so the ^ range npm writes for you is safe to take. Nothing is removed without being deprecated first: at least two monthly releases of notice, a @deprecated tag naming the replacement, and a single warning in your logger, and then it goes only in the next first release of a year. Mesh is experimental and outside the promise.`,
   },
 ];
 ---
